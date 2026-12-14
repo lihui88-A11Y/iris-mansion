@@ -323,6 +323,7 @@
         const sp = arg.indexOf(" ");
         const id = arg.slice(0, sp);
         const [title, desc = ""] = arg.slice(sp + 1).split("|");
+        S.flags[id] = true; // 线索 id 同时是一个标记，可在条件里使用
         if (!S.clues.find((c) => c.id === id)) {
           S.clues.push({ id, title: fmt(title), desc: fmt(desc).replace(/\\n/g, "\n") });
           toast(`获得线索：${title}`);

@@ -29,7 +29,7 @@ const CHARACTERS = {
 /* 其他会说话的人（不是可攻略角色）。剧本里"名字：台词"只有登记过的名字才会被当作台词。
  * {name} 代表女主（玩家开局输入的名字）。
  * 想让"???"说话时高亮某个角色，写成 ???@silas：台词 */
-const EXTRA_SPEAKERS = ["{name}", "???", "莉莉安", "门外的声音", "镜子里的我"];
+const EXTRA_SPEAKERS = ["{name}", "???", "莉莉安", "门外的声音", "镜子里的我", "女主人"];
 
 const DEFAULT_PLAYER_NAME = "艾琳";
 
@@ -42,7 +42,12 @@ const BACKGROUNDS = {
   chapel: "assets/bg/chapel.jpg",
   mirror: "assets/bg/mirror.jpg",
   // CG（整屏插画，同样用 @bg 显示）
+  gallery: "assets/bg/gallery.jpg",
+  inner: "assets/bg/inner.jpg",
+  tower: "assets/bg/tower.jpg",
   cg_silas_memory: "assets/cg/silas_memory.jpg",
+  cg_cain_cross: "assets/cg/cain_cross.jpg",
+  cg_noel_hands: "assets/cg/noel_hands.jpg",
   black: "",
 };
 
@@ -55,4 +60,4 @@ const INITIAL_VARS = {
 };
 
 /* 剧本文件，按顺序加载 */
-const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt"];
+const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt"];

@@ -1,0 +1,296 @@
+// ===============================================
+// 《鸢尾公馆》序章 · 来信（技术演示版剧本）
+// 语法说明见 README.md
+// ===============================================
+
+#start
+@hud off
+@chapter 序章 · 来信|PROLOGUE
+@hud on
+@bg gate
+@sfx rain on
+民国二十五年，深秋，上海法租界。
+雨下了整整三天。
+我站在一扇生锈的铁门前，手里攥着一封被雨水泡软的信。
+信是姐姐寄来的。她已经失踪三年了。
+信纸上只有一句话——
+姐姐：千万别来公馆。
+@clue letter 姐姐的信|“千万别来公馆。”邮戳日期是昨天。可姐姐三年前就失踪了。
+沈栀：……可我还是来了。
+@sfx heartbeat 3
+铁门上缠着铸铁做的鸢尾花，花瓣的缝隙里，好像有什么东西在看着我。
+???@luchen：喂。
+@show luchen center
+@effect shake
+一个男人从路灯的阴影里走出来。风衣湿透了，脖子上缠着一圈发黄的绷带。
+陆沉：这么晚了，一个小姑娘站在这里做什么？
+陆沉：巡捕房，陆沉。这栋楼最近不太平，劝你别进去。
+? 实话实说：“我是来找我姐姐的。” -> gate_truth [luchen+10]
+? 撒个谎：“我是来租房子的。” -> gate_lie [lie]
+? 反问：“探长大人又为什么守在这里？” -> gate_ask [luchen+5]
+
+#gate_truth
+陆沉：……姐姐？
+他的眼神变了一下，像是被什么刺到。
+陆沉：三年前失踪的那位沈小姐？
+陆沉：……我妹妹，也是在这里不见的。
+@clue luchen_sister 陆沉的妹妹|陆沉的妹妹也在公馆失踪了。他似乎一直在独自调查。
+@jump gate_open
+
+#gate_lie
+陆沉：租房子？
+他盯着我看了很久，久到雨水顺着他的眉骨流进那道旧疤里。
+陆沉：这栋楼，从来不对外出租。
+陆沉：……你最好祈祷，开门的那个人也信你。
+@jump gate_open
+
+#gate_ask
+陆沉：牙尖嘴利。
+他扯了一下嘴角，算不上笑。
+陆沉：十年，七个人。全都是“自愿离开”。
+陆沉：我只是不信罢了。
+@clue seven 七个失踪者|十年间，公馆有七名住户失踪，全部以“离家出走”结案。
+@jump gate_open
+
+#gate_open
+@sfx stinger
+@effect flash
+吱呀——
+铁门在我面前自己打开了。
+@hide luchen
+???@baiyan：哎呀，这么大的雨，怎么让客人站在外面呢。
+@show baiyan center
+@sfx rain off
+雨好像突然小了。
+撑着黑伞的男人站在台阶上，银白的长发被灯光照得近乎透明。
+他的两只眼睛，颜色不一样。
+白砚：鄙人白砚，鸢尾公馆的管家。
+白砚：沈小姐，我们等你很久了。
+沈栀：……你怎么知道我姓沈？
+白砚：嘘。
+白砚：进门之前，就别问这么扫兴的问题了。
+他把伞朝我这边倾过来。
+? 接过他的伞 -> umbrella_take [baiyan+10]
+? 后退一步，回头看陆沉 -> umbrella_refuse [luchen+5, baiyan+3]
+
+#umbrella_take
+伞柄冰凉，冷得不像人碰过的东西。
+白砚：真乖。
+他笑起来的时候，左眼下的那颗泪痣也跟着动了一下。
+@jump hall
+
+#umbrella_refuse
+我回头去找陆沉——
+路灯下空空荡荡，连一个脚印都没有。
+白砚：在找谁？
+白砚：这里，从刚才开始，就只有你和我呀。
+@effect glitch
+@set sanity-5
+@jump hall
+
+// ---------- 大厅 ----------
+#hall
+@bg hall
+@show baiyan center
+@sfx drone on
+大厅比外面看起来要大得多。墙纸上爬满了褪色的鸢尾花。
+角落里的落地钟停在十一点五十分。
+白砚：入住之前，请收好这个。
+他递给我一张泛黄的卡片。
+@clue rules 住户守则|一、午夜后，不要回应任何敲门声。\n二、公馆里没有三楼。若看见通往三楼的楼梯，请立刻闭眼数到十。\n三、管家永远是可信的。\n四、若镜子里的你先眨了眼，请向它道歉。\n五、不要告诉任何人你的真名。
+白砚：一共五条，请务必遵守。
+白砚：……当然，信不信，由你。
+沈栀：（第五条——不要告诉任何人你的真名。）
+沈栀：（可我刚才……已经被他叫出姓氏了。）
+? “我姐姐沈蘅，三年前住在这里，你认识她吗？” -> ask_sister [baiyan+5, said_name]
+? “这栋楼……真的没有三楼吗？” -> ask_third [baiyan+5]
+? 什么都不问，收好守则 -> ask_none
+
+#ask_sister
+白砚：沈蘅……
+他把这个名字含在嘴里，像在品一口茶。
+白砚：多谢告知。不过，你不该把家人的名字说出口的。
+@effect redflash
+@set sanity-10
+@clue sister_name 说出的名字|我在白砚面前说出了姐姐的真名。他好像……很高兴。
+@jump room
+
+#ask_third
+白砚：三楼？
+白砚：沈小姐真会说笑。这栋楼，从来只有两层。
+他抬头看了一眼楼梯尽头的黑暗，笑意却没到眼睛里。
+@clue third_floor 不存在的三楼|白砚坚称公馆只有两层。可从门外看，这栋楼明明有三层窗户。
+@jump room
+
+#ask_none
+白砚：聪明人。
+白砚：在这里，知道得越少，活得越久。
+@set baiyan+3
+@jump room
+
+// ---------- 午夜 ----------
+#room
+@hide all
+@bg bedroom
+@sfx drone off
+客房很冷。镜子正对着床。
+我不敢看它。
+@wait 800
+@sfx bell 3
+当——当——当——
+楼下的钟开始响了。
+我数着。十、十一、十二……
+@sfx bell 1
+十三。
+@effect dark
+@sfx drone on
+@wait 1200
+@sfx knock 3
+咚、咚、咚。
+有人在敲我的门。
+门外的声音：栀栀……
+门外的声音：栀栀，开门，是我呀。
+@effect shake
+是姐姐的声音。
+? 开门 -> door_open [sanity-30]
+? 捂住耳朵，不回应（守则第一条） -> door_ignore [sanity-5]
+? 隔着门问：“我小时候，最怕的是什么？” -> door_ask [sanity-10]
+
+#door_open
+我的手比脑子先动了。
+@sfx stinger
+@effect redflash shake glitch
+门外——
+什么都没有。
+只有一串湿漉漉的脚印，从门口一直延伸到走廊尽头。
+脚印是倒着走的。
+@clue footprints 倒走的脚印|门外没有人，只有一串湿脚印，脚尖朝着我的房门，却是一步步“退”向楼梯的。
+@jump stairs
+
+#door_ignore
+我用力捂住耳朵，把脸埋进被子里。
+门外的声音：栀栀，你为什么不理我？
+门外的声音：栀栀栀栀栀栀栀栀栀栀栀栀——
+@effect glitch
+@sfx heartbeat 4
+@wait 1500
+……
+敲门声停了。
+@jump stairs
+
+#door_ask
+门外的声音：……
+门外安静了很久。
+门外的声音：你小时候，最怕的是……
+门外的声音：……是我呀。
+@effect redflash
+@sfx stinger
+那不是姐姐。
+姐姐知道的，我小时候最怕打雷。
+@clue not_sister 门外的“姐姐”|门外的东西会模仿姐姐的声音，但它不知道只有我们姐妹才知道的事。
+@set luchen+3
+@jump stairs
+
+// ---------- 三楼 ----------
+#stairs
+@bg hall
+@sfx drone on
+我不知道自己是怎么走出房间的。
+回过神来时，我已经站在大厅的楼梯口。
+楼梯……比来的时候多了一截。
+一截通往“三楼”的楼梯。
+???@wenji：你也……听见她了吗？
+@show wenji center
+@sfx heartbeat 2
+楼梯上坐着一个少年。灰色的头发，一只眼睛被黑色的蕾丝蒙住。
+他的脸颊上，有一道细细的裂痕。像瓷器。
+温霁：我叫温霁。我住在楼上。
+温霁：你长得……很像她。
+沈栀：（守则第二条：若看见通往三楼的楼梯，请立刻闭眼数到十。）
+? 闭上眼睛，数到十（遵守守则） -> stairs_close
+? 不闭眼，问他：“你说的‘她’是谁？” -> stairs_look [wenji+15, sanity-15]
+? 朝他伸出手，走上楼梯 -> stairs_climb [wenji+25, sanity-25] {sanity<70}
+
+#stairs_close
+一、二、三……
+温霁：你也……要丢下我吗？
+……八、九、十。
+@hide wenji
+我睁开眼。楼梯只剩两层。
+可台阶上，落着一朵枯萎的白玫瑰。
+@clue rose 白玫瑰|闭眼数到十后，三楼的楼梯消失了，台阶上留下一朵枯萎的白玫瑰。
+@set wenji+5
+@jump prologue_end
+
+#stairs_look
+温霁：她呀……
+他歪着头，像在回忆一件很久以前的事。
+温霁：她说过，会回来陪我的。
+温霁：她说她有个妹妹，叫栀栀。
+@effect glitch
+@clue wenji_her 温霁口中的“她”|温霁认识姐姐，而且知道我的小名。
+温霁：所以……你是来替她的吗？
+@hide wenji
+@jump prologue_end
+
+#stairs_climb
+@effect glitch
+我握住了他的手。冰凉，坚硬，像握着一截瓷。
+温霁：……谢谢你。
+温霁：这次，换你陪我了。
+@effect redflash shake
+@sfx stinger
+@clue doll_hand 瓷做的手|温霁的手是冰冷坚硬的，像人偶。
+@hide wenji
+@jump prologue_end
+
+// ---------- 序章结尾：按好感最高的男主分支 ----------
+#prologue_end
+@hide all
+@sfx drone off
+@effect dark
+@wait 1000
+@bg gate
+天亮了。
+@route pe
+
+#pe_luchen
+@show luchen center
+陆沉站在铁门外，好像整夜都没有离开。
+陆沉：……你还活着。
+陆沉：从今天起，跟紧我，别回头。
+@jump demo_end
+
+#pe_baiyan
+@bg hall
+@show baiyan center
+白砚：早安，沈小姐。昨晚睡得好吗？
+他端来一杯热茶，袖口沾着一点没擦干净的、暗红色的东西。
+白砚：别那样看着我。我说过的——管家，永远是可信的。
+@jump demo_end
+
+#pe_wenji
+@bg bedroom
+我在枕头边发现了一张字条，字迹稚嫩又工整。
+温霁：今晚，我还在楼梯上等你。
+@show wenji center
+@effect glitch
+@hide wenji
+@jump demo_end
+
+#demo_end
+@hide all
+@end demo_prologue 序章 · 完|你在公馆度过了第一个夜晚。守则里有一条是假的——你发现是哪一条了吗？（Demo 演示到此结束，第一章制作中）
+
+// ---------- 理智归零：失踪结局 ----------
+#sanity_zero
+@hide all
+@effect redflash shake glitch
+@sfx stinger
+镜子里的我，先眨了眼。
+我忘了道歉。
+@effect dark
+@wait 1500
+三天后，巡捕房的卷宗上多了一行字——
+“鸢尾公馆第八位住户，沈栀，自愿离开。”
+@end bad_eighth 第八位失踪者|理智归零。试着遵守守则……或者，找出哪一条是假的。

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0b0a0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>鸢尾公馆</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game">
+    <!-- 舞台层 -->
+    <div id="bg"></div>
+    <div id="chars"></div>
+    <div id="vignette"></div>
+    <div id="fx"></div>
+
+    <!-- 顶部状态栏 -->
+    <div id="hud" class="hidden">
+      <div id="sanity">
+        <span class="label">理智</span>
+        <div class="bar"><div id="sanity-fill"></div></div>
+      </div>
+      <div id="hud-btns">
+        <button data-act="notes">笔记</button>
+        <button data-act="log">回顾</button>
+        <button data-act="auto" id="btn-auto">自动</button>
+        <button data-act="skip" id="btn-skip">快进</button>
+        <button data-act="menu">菜单</button>
+      </div>
+    </div>
+
+    <!-- 对话框 -->
+    <div id="textbox" class="hidden">
+      <div id="namebox"></div>
+      <div id="text"></div>
+      <div id="next-ind">▼</div>
+    </div>
+
+    <!-- 选项 -->
+    <div id="choices"></div>
+
+    <!-- 提示 toast -->
+    <div id="toast"></div>
+
+    <!-- 章节标题卡 -->
+    <div id="chapter-card"><div class="inner"></div></div>
+
+    <!-- 面板（笔记 / 回顾 / 存读档 / 菜单） -->
+    <div id="panel" class="hidden">
+      <div class="panel-inner">
+        <div class="panel-head">
+          <h2 id="panel-title"></h2>
+          <button id="panel-close">✕</button>
+        </div>
+        <div id="panel-body"></div>
+      </div>
+    </div>
+
+    <!-- 标题画面 -->
+    <div id="title-screen">
+      <div class="title-wrap">
+        <div class="title-sub">IRIS MANSION · 1936</div>
+        <h1>鸢尾公馆</h1>
+        <div class="title-tag">“守则里，有一条是假的。”</div>
+        <div class="title-menu">
+          <button data-title="new">开始游戏</button>
+          <button data-title="continue" id="btn-continue">继续</button>
+          <button data-title="load">读取存档</button>
+        </div>
+        <div class="title-tip">建议佩戴耳机 · 竖屏游玩</div>
+      </div>
+    </div>
+
+    <!-- 结局画面 -->
+    <div id="ending-screen" class="hidden">
+      <div class="ending-wrap">
+        <div class="ending-label">END</div>
+        <h2 id="ending-title"></h2>
+        <div id="ending-desc"></div>
+        <button id="ending-back">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/characters.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,587 @@
+/* ========== 鸢尾公馆 · 视觉小说引擎 ==========
+ * 剧本语法见 README.md「剧本写法」一节。
+ */
+(() => {
+  "use strict";
+
+  const $ = (s) => document.querySelector(s);
+  const game = $("#game");
+  const el = {
+    bg: $("#bg"), chars: $("#chars"), fx: $("#fx"), hud: $("#hud"),
+    textbox: $("#textbox"), name: $("#namebox"), text: $("#text"), next: $("#next-ind"),
+    choices: $("#choices"), toast: $("#toast"), chapter: $("#chapter-card"),
+    panel: $("#panel"), panelTitle: $("#panel-title"), panelBody: $("#panel-body"),
+    title: $("#title-screen"), ending: $("#ending-screen"),
+    sanityFill: $("#sanity-fill"), btnAuto: $("#btn-auto"), btnSkip: $("#btn-skip"),
+  };
+
+  const SAVE_KEY = "iris_save_";
+  const ENDINGS_KEY = "iris_endings";
+  const NAME_TO_ID = {};
+  Object.entries(CHARACTERS).forEach(([id, c]) => (NAME_TO_ID[c.name] = id));
+  const SPEAKERS = new Set([...Object.keys(NAME_TO_ID), ...EXTRA_SPEAKERS]);
+
+  /* ---------------- 剧本解析 ---------------- */
+  let script = { lines: [], labels: {} };
+
+  function parseScript(text) {
+    const lines = [];
+    const labels = {};
+    text.split(/\r?\n/).forEach((raw, i) => {
+      const s = raw.trim();
+      if (!s || s.startsWith("//")) return;
+      const src = i + 1;
+
+      if (s.startsWith("#")) { labels[s.slice(1).trim()] = lines.length; return; }
+
+      if (s.startsWith("@")) {
+        const body = s.slice(1).trim();
+        const sp = body.search(/\s/);
+        const cmd = sp < 0 ? body : body.slice(0, sp);
+        const arg = sp < 0 ? "" : body.slice(sp + 1).trim();
+        lines.push({ t: "cmd", cmd, arg, src });
+        return;
+      }
+
+      if (/^[?？]\s/.test(s)) {   // 选项必须是"? "（问号后带空格），避免和"???："冲突
+        // ? 选项文字 -> 标签 [效果] {条件}
+        const m = s.slice(1).match(/^(.*?)\s*->\s*(\S+)\s*(?:\[(.*?)\])?\s*(?:\{(.*?)\})?\s*$/);
+        if (!m) { console.warn(`第${src}行选项格式有误：`, s); return; }
+        const opt = { text: m[1].trim(), target: m[2], effects: m[3] || "", cond: m[4] || "" };
+        const last = lines[lines.length - 1];
+        if (last && last.t === "choice") last.opts.push(opt);
+        else lines.push({ t: "choice", opts: [opt], src });
+        return;
+      }
+
+      // 角色台词：名字：内容   （名字@角色ID：内容 → 显示名字但高亮该角色）
+      // 只有已登记的说话人（或带 @ 的写法）才算台词，避免把"信上写着："误判成人名
+      const m = s.match(/^([^：:\s]{1,12})[：:](.*)$/);
+      if (m && (SPEAKERS.has(m[1]) || m[1].includes("@"))) {
+        let who = m[1], focus = null;
+        if (who.includes("@")) [who, focus] = who.split("@");
+        lines.push({ t: "say", who, focus: focus || NAME_TO_ID[who] || null, text: m[2].trim(), src });
+      } else {
+        lines.push({ t: "say", who: "", focus: null, text: s, src });
+      }
+    });
+    return { lines, labels };
+  }
+
+  async function loadStory() {
+    let all = "";
+    for (const f of STORY_FILES) {
+      const res = await fetch(f + "?v=" + Date.now());
+      all += (await res.text()) + "\n";
+    }
+    script = parseScript(all);
+  }
+
+  /* ---------------- 状态 ---------------- */
+  let S = null;            // 可存档的游戏状态
+  let curPc = 0;           // 当前正在显示的行
+  let typing = null;       // 打字机定时器
+  let typingFinish = null; // 立即显示全文
+  let fullText = "";
+  let waitingTap = false;  // 文本已显示完，等待点击
+  let blocked = false;     // 演出中（等待/章节卡），禁止点击
+  let auto = false, skip = false, autoTimer = null;
+  let log = [];
+
+  function freshState() {
+    return { pc: 0, vars: { ...INITIAL_VARS }, clues: [], bg: "", chars: {}, amb: {}, flags: {} };
+  }
+
+  /* ---------------- 变量与条件 ---------------- */
+  function applyEffects(str) {
+    if (!str) return;
+    str.split(/[,，\s]+/).filter(Boolean).forEach((e) => {
+      const m = e.match(/^(\w+)\s*([+\-=])\s*(-?\d+)$/);
+      if (!m) { S.flags[e] = true; return; }   // 单独一个词 = 设置标记
+      const [, k, op, vRaw] = m;
+      const v = +vRaw;
+      const cur = S.vars[k] || 0;
+      S.vars[k] = op === "+" ? cur + v : op === "-" ? cur - v : v;
+      if (k === "sanity") {
+        S.vars.sanity = Math.max(0, Math.min(100, S.vars.sanity));
+        if (op === "-" && v > 0) toast(`理智 -${v}`);
+      }
+      if (CHARACTERS[k] && op === "+" && v > 0 && !skip) heartToast(k);
+    });
+    updateHud();
+  }
+
+  function evalCond(str) {
+    if (!str) return true;
+    return str.split(/&|且/).every((part) => {
+      const p = part.trim();
+      if (!p) return true;
+      if (p.startsWith("!")) return !S.flags[p.slice(1)];
+      const m = p.match(/^(\w+)\s*(>=|<=|==|!=|>|<)\s*(-?\d+)$/);
+      if (!m) return !!S.flags[p];
+      const a = S.vars[m[1]] || 0, b = +m[3];
+      switch (m[2]) {
+        case ">=": return a >= b; case "<=": return a <= b;
+        case ">": return a > b;   case "<": return a < b;
+        case "==": return a === b; case "!=": return a !== b;
+      }
+    });
+  }
+
+  // 好感度最高的男主（用于分线）
+  function topLead() {
+    let best = null, bv = -Infinity;
+    Object.values(CHARACTERS).forEach((c) => {
+      const v = S.vars[c.stat] || 0;
+      if (v > bv) { bv = v; best = c.stat; }
+    });
+    return best;
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function setBg(id, instant) {
+    S.bg = id;
+    const url = BACKGROUNDS[id] ?? id;
+    if (instant) { el.bg.style.backgroundImage = url ? `url(${url})` : "none"; return; }
+    el.bg.classList.add("fading");
+    setTimeout(() => {
+      el.bg.style.backgroundImage = url ? `url(${url})` : "none";
+      el.bg.classList.remove("fading");
+    }, 400);
+  }
+
+  function renderChars(focus) {
+    const want = S.chars;
+    // 移除
+    el.chars.querySelectorAll(".sprite").forEach((n) => {
+      if (!want[n.dataset.id] && !n.dataset.removing) { n.dataset.removing = "1"; n.classList.remove("on"); setTimeout(() => n.remove(), 450); }
+    });
+    // 添加/更新
+    Object.entries(want).forEach(([id, c]) => {
+      let n = el.chars.querySelector(`.sprite[data-id="${id}"]:not([data-removing])`);
+      const def = CHARACTERS[id];
+      if (!def) return;
+      const img = def.images[c.expr] || def.images.default;
+      if (!n) {
+        n = document.createElement("div");
+        n.className = "sprite";
+        n.dataset.id = id;
+        el.chars.appendChild(n);
+        requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add("on")));
+      }
+      n.style.backgroundImage = `url(${img})`;
+      n.classList.remove("pos-left", "pos-center", "pos-right");
+      n.classList.add("pos-" + (c.pos || "center"));
+      n.classList.toggle("dim", !!focus && focus !== id);
+    });
+  }
+
+  function updateHud() {
+    el.sanityFill.style.width = S.vars.sanity + "%";
+    game.classList.toggle("low-sanity", S.vars.sanity < 40);
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1600);
+  }
+  function heartToast(id) { toast(`${CHARACTERS[id].name} 对你的印象发生了变化`); }
+
+  function effect(name) {
+    if (skip && name !== "glitch") return;
+    if (name === "shake") {
+      game.classList.remove("shake"); void game.offsetWidth; game.classList.add("shake");
+      setTimeout(() => game.classList.remove("shake"), 520);
+    } else if (name === "glitch") {
+      game.classList.remove("glitch"); void game.offsetWidth; game.classList.add("glitch");
+      setTimeout(() => game.classList.remove("glitch"), 750);
+    } else {
+      const d = document.createElement("div");
+      d.style.position = "absolute"; d.style.inset = "0";
+      d.className = "fx-" + name;
+      el.fx.appendChild(d);
+      setTimeout(() => d.remove(), 1700);
+    }
+  }
+
+  /* ---------------- 打字机 ---------------- */
+  const GLITCH_CHARS = "█▓░#？乱死逃她";
+  function glitchify(t) {
+    const s = S.vars.sanity;
+    if (s >= 30) return t;
+    const rate = s < 15 ? 0.12 : 0.05;
+    return [...t].map((ch) => (/\s/.test(ch) || Math.random() > rate ? ch : `\u0000${GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)]}`)).join("");
+  }
+
+  function showText(who, text, focus) {
+    clearTimeout(autoTimer);
+    el.textbox.classList.remove("hidden");
+    el.name.textContent = who === "旁白" ? "" : who;
+    const c = focus && CHARACTERS[focus];
+    el.name.style.color = c ? c.color : "";
+    el.name.style.borderColor = c ? c.color : "";
+    el.text.classList.toggle("narration", !who);
+    renderChars(focus);
+
+    fullText = glitchify(text);
+    const chars = [];
+    for (let i = 0; i < fullText.length; i++) {
+      if (fullText[i] === "\u0000") { chars.push({ g: true, ch: fullText[++i] }); }
+      else chars.push({ g: false, ch: fullText[i] });
+    }
+    el.text.innerHTML = "";
+    el.next.classList.remove("show");
+    waitingTap = false;
+    log.push({ who, text });
+    if (log.length > 150) log.shift();
+
+    let i = 0;
+    const speed = skip ? 0 : 38;
+    const put = (c) => {
+      if (c.g) { const sp = document.createElement("span"); sp.className = "glitch-char"; sp.textContent = c.ch; el.text.appendChild(sp); }
+      else el.text.appendChild(document.createTextNode(c.ch));
+    };
+    const finish = () => {
+      clearInterval(typing); typing = null;
+      while (i < chars.length) put(chars[i++]);
+      waitingTap = true;
+      el.next.classList.add("show");
+      scheduleAuto();
+    };
+    if (speed === 0) { finish(); return; }
+    typingFinish = finish;
+    typing = setInterval(() => { if (i < chars.length) put(chars[i++]); else finish(); }, speed);
+  }
+
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    if (skip) autoTimer = setTimeout(advance, 60);
+    else if (auto) autoTimer = setTimeout(advance, 1200 + fullText.length * 55);
+  }
+
+  /* ---------------- 执行 ---------------- */
+  function jump(label) {
+    if (!(label in script.labels)) { console.error("找不到标签：", label); toast("剧本错误：找不到 " + label); return false; }
+    S.pc = script.labels[label];
+    return true;
+  }
+
+  function step() {
+    while (S.pc < script.lines.length) {
+      const line = script.lines[S.pc];
+      curPc = S.pc;
+      S.pc++;
+
+      if (line.t === "say") { showText(line.who, line.text, line.focus); return; }
+      if (line.t === "choice") { showChoices(line.opts); return; }
+      if (runCmd(line) === "block") return;
+    }
+  }
+
+  function runCmd({ cmd, arg, src }) {
+    const args = arg.split(/\s+/);
+    switch (cmd) {
+      case "bg": setBg(args[0], args[1] === "instant"); break;
+      case "show": {
+        const [id, expr = "default", pos = "center"] = args;
+        const realPos = ["left", "right", "center"].includes(expr) ? expr : pos;
+        const realExpr = ["left", "right", "center"].includes(expr) ? "default" : expr;
+        S.chars[id] = { expr: realExpr, pos: realPos };
+        renderChars(null);
+        break;
+      }
+      case "hide":
+        if (args[0] === "all" || !args[0]) S.chars = {}; else delete S.chars[args[0]];
+        renderChars(null);
+        break;
+      case "set": applyEffects(arg); break;
+      case "jump": jump(args[0]); break;
+      case "if": {
+        const m = arg.match(/^(.*?)\s*->\s*(\S+)$/);
+        if (m && evalCond(m[1])) jump(m[2]);
+        break;
+      }
+      case "route": {
+        // @route 前缀  → 跳到 前缀_好感最高男主，例如 ch1end_baiyan
+        jump(`${args[0]}_${topLead()}`);
+        break;
+      }
+      case "clue": {
+        const sp = arg.indexOf(" ");
+        const id = arg.slice(0, sp);
+        const [title, desc = ""] = arg.slice(sp + 1).split("|");
+        if (!S.clues.find((c) => c.id === id)) {
+          S.clues.push({ id, title, desc: desc.replace(/\\n/g, "\n") });
+          toast(`获得线索：${title}`);
+        }
+        break;
+      }
+      case "effect": args.forEach(effect); break;
+      case "sfx": {
+        const [name, p] = args;
+        if (name === "rain") { S.amb.rain = p !== "off"; p === "off" ? SFX.rainOff() : SFX.rainOn(); }
+        else if (name === "drone") { S.amb.drone = p !== "off"; p === "off" ? SFX.droneOff() : SFX.droneOn(); }
+        else if (!skip && SFX[name]) SFX[name](p ? +p : undefined);
+        break;
+      }
+      case "toast": toast(arg); break;
+      case "hud": el.hud.classList.toggle("hidden", args[0] === "off"); break;
+      case "textbox": el.textbox.classList.toggle("hidden", args[0] === "off"); break;
+      case "wait": {
+        if (skip) break;
+        blocked = true;
+        el.next.classList.remove("show");
+        setTimeout(() => { blocked = false; step(); }, +args[0] || 1000);
+        return "block";
+      }
+      case "chapter": {
+        const [t, sub = ""] = arg.split("|");
+        el.chapter.querySelector(".inner").innerHTML = `${sub ? `<small>${sub}</small>` : ""}${t}`;
+        el.chapter.classList.add("show");
+        el.textbox.classList.add("hidden");
+        blocked = true;
+        stopSkip();
+        autosave();
+        setTimeout(() => {
+          el.chapter.classList.remove("show");
+          setTimeout(() => { blocked = false; step(); }, 600);
+        }, 2600);
+        return "block";
+      }
+      case "end": {
+        const sp = arg.indexOf(" ");
+        const id = sp < 0 ? arg : arg.slice(0, sp);
+        const [t, d = ""] = (sp < 0 ? id : arg.slice(sp + 1)).split("|");
+        showEnding(id, t, d);
+        return "block";
+      }
+      default: console.warn(`第${src}行未知指令 @${cmd}`);
+    }
+    // 理智归零
+    if (S.vars.sanity <= 0 && !S.flags.__zero && "sanity_zero" in script.labels) {
+      S.flags.__zero = true;
+      jump("sanity_zero");
+    }
+  }
+
+  function showChoices(opts) {
+    stopSkip();
+    clearTimeout(autoTimer);
+    el.next.classList.remove("show");
+    el.choices.innerHTML = "";
+    opts.filter((o) => evalCond(o.cond)).forEach((o, idx) => {
+      const b = document.createElement("button");
+      b.textContent = glitchify(o.text).replace(/\u0000/g, "");
+      if (o.cond && /sanity\s*</.test(o.cond)) b.classList.add("eerie");
+      b.style.animationDelay = idx * 0.08 + "s";
+      b.onclick = (e) => {
+        e.stopPropagation();
+        el.choices.innerHTML = "";
+        log.push({ who: "▶", text: o.text });
+        applyEffects(o.effects);
+        if (jump(o.target)) { autosave(); step(); }
+      };
+      el.choices.appendChild(b);
+    });
+  }
+
+  function advance() {
+    if (blocked || el.choices.children.length || !el.panel.classList.contains("hidden")) return;
+    if (typing) { typingFinish(); return; }
+    if (waitingTap) { waitingTap = false; step(); }
+  }
+
+  function stopSkip() {
+    if (!skip) return;
+    skip = false;
+    el.btnSkip.classList.remove("active");
+  }
+
+  /* ---------------- 结局 ---------------- */
+  function showEnding(id, title, desc) {
+    stopSkip(); auto = false; el.btnAuto.classList.remove("active");
+    const got = JSON.parse(localStorage.getItem(ENDINGS_KEY) || "{}");
+    got[id] = title;
+    localStorage.setItem(ENDINGS_KEY, JSON.stringify(got));
+    $("#ending-title").textContent = title;
+    $("#ending-desc").textContent = desc;
+    el.ending.classList.remove("hidden");
+    // 防止玩家连点时误触“返回标题”
+    const back = $("#ending-back");
+    back.disabled = true;
+    setTimeout(() => (back.disabled = false), 1800);
+  }
+
+  /* ---------------- 存档 ---------------- */
+  function snapshot() {
+    return JSON.stringify({ ...S, pc: curPc, time: Date.now(), preview: log.length ? log[log.length - 1].text.slice(0, 24) : "" });
+  }
+  function autosave() { localStorage.setItem(SAVE_KEY + "auto", snapshot()); }
+  function saveTo(slot) { localStorage.setItem(SAVE_KEY + slot, snapshot()); toast("已存档"); }
+  function readSlot(slot) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + slot)); } catch { return null; } }
+
+  function restore(data) {
+    S = { ...freshState(), ...data };
+    el.chars.innerHTML = "";
+    setBg(S.bg, true);
+    renderChars(null);
+    updateHud();
+    SFX.stopAll();
+    if (S.amb.rain) SFX.rainOn();
+    if (S.amb.drone) SFX.droneOn();
+    log = [];
+    startPlay();
+    step();
+  }
+
+  /* ---------------- 面板 ---------------- */
+  function openPanel(title, html) {
+    el.panelTitle.textContent = title;
+    el.panelBody.innerHTML = html;
+    el.panel.classList.remove("hidden");
+    clearTimeout(autoTimer);
+  }
+  function closePanel() { el.panel.classList.add("hidden"); if (waitingTap) scheduleAuto(); }
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function slotLabel(slot, name) {
+    const d = readSlot(slot);
+    if (!d) return `${name}<small>空</small>`;
+    return `${name}<small>${new Date(d.time).toLocaleString("zh-CN")} · ${esc(d.preview || "")}</small>`;
+  }
+
+  function panelNotes() {
+    const list = S.clues.length
+      ? S.clues.map((c) => `<div class="clue"><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>`).join("")
+      : `<p style="color:var(--paper-dim)">还没有收集到线索。</p>`;
+    openPanel("调查笔记", list);
+  }
+  function panelLog() {
+    openPanel("回顾", log.map((l) => `<div class="log-line">${l.who ? `<span class="who">${esc(l.who)}</span>` : ""}${esc(l.text)}</div>`).join("") || "（空）");
+    el.panelBody.scrollTop = el.panelBody.scrollHeight;
+  }
+  function panelSaveLoad(mode) {
+    const slots = [1, 2, 3].map((n) => `<button class="slot" data-slot="${n}">${slotLabel(n, "存档 " + n)}</button>`).join("");
+    const autoSlot = mode === "load" ? `<button class="slot" data-slot="auto">${slotLabel("auto", "自动存档")}</button>` : "";
+    openPanel(mode === "save" ? "存档" : "读档", autoSlot + slots);
+    el.panelBody.querySelectorAll(".slot").forEach((b) => {
+      b.onclick = () => {
+        const slot = b.dataset.slot;
+        if (mode === "save") { saveTo(slot); panelSaveLoad("save"); }
+        else { const d = readSlot(slot); if (!d) return; closePanel(); restore(d); }
+      };
+    });
+  }
+  function panelMenu() {
+    const v = S.vars;
+    const stats = Object.values(CHARACTERS).map((c) => `<div class="stat-row"><span>${c.name}</span><span>${v[c.stat] || 0}</span></div>`).join("");
+    openPanel("菜单", `
+      <button class="menu-btn" data-m="save">存档</button>
+      <button class="menu-btn" data-m="load">读档</button>
+      <button class="menu-btn" data-m="title">返回标题</button>
+      <details style="margin-top:8px;color:var(--paper-dim)"><summary>调试：当前数值</summary>
+        ${stats}<div class="stat-row"><span>理智</span><span>${v.sanity}</span></div>
+      </details>`);
+    el.panelBody.querySelectorAll(".menu-btn").forEach((b) => {
+      b.onclick = () => {
+        const m = b.dataset.m;
+        if (m === "save") panelSaveLoad("save");
+        else if (m === "load") panelSaveLoad("load");
+        else { closePanel(); backToTitle(); }
+      };
+    });
+  }
+
+  /* ---------------- 标题 / 流程 ---------------- */
+  function startPlay() {
+    el.title.classList.add("hidden");
+    el.ending.classList.add("hidden");
+    el.hud.classList.remove("hidden");
+    el.choices.innerHTML = "";
+    blocked = false;
+  }
+
+  function newGame() {
+    S = freshState();
+    log = [];
+    el.chars.innerHTML = "";
+    setBg("black", true);
+    updateHud();
+    SFX.stopAll();
+    startPlay();
+    step();
+  }
+
+  function backToTitle() {
+    clearInterval(typing); typing = null;
+    clearTimeout(autoTimer);
+    SFX.stopAll();
+    stopSkip(); auto = false; el.btnAuto.classList.remove("active");
+    el.textbox.classList.add("hidden");
+    el.hud.classList.add("hidden");
+    el.choices.innerHTML = "";
+    el.chars.innerHTML = "";
+    el.ending.classList.add("hidden");
+    el.title.classList.remove("hidden");
+    $("#btn-continue").disabled = !readSlot("auto");
+  }
+
+  /* ---------------- 事件 ---------------- */
+  game.addEventListener("click", (e) => {
+    if (e.target.closest("button, #panel, #title-screen, #ending-screen")) return;
+    if (skip) { stopSkip(); return; }
+    advance();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); advance(); }
+  });
+
+  el.hud.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    e.stopPropagation();
+    const act = b.dataset.act;
+    if (act === "notes") panelNotes();
+    else if (act === "log") panelLog();
+    else if (act === "menu") panelMenu();
+    else if (act === "auto") {
+      auto = !auto; b.classList.toggle("active", auto);
+      if (auto && waitingTap) scheduleAuto();
+    } else if (act === "skip") {
+      skip = !skip; b.classList.toggle("active", skip);
+      if (skip) { if (typing) typingFinish(); else if (waitingTap) scheduleAuto(); }
+    }
+  });
+  $("#panel-close").onclick = closePanel;
+  el.panel.addEventListener("click", (e) => { if (e.target === el.panel) closePanel(); });
+
+  el.title.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    SFX.unlock();
+    const a = b.dataset.title;
+    if (a === "new") newGame();
+    else if (a === "continue") { const d = readSlot("auto"); if (d) restore(d); }
+    else if (a === "load") { S = S || freshState(); panelSaveLoad("load"); }
+  });
+  $("#ending-back").onclick = backToTitle;
+
+  /* ---------------- 启动 ---------------- */
+  // 预加载图片
+  [...Object.values(BACKGROUNDS), ...Object.values(CHARACTERS).flatMap((c) => Object.values(c.images))]
+    .filter(Boolean).forEach((src) => { const i = new Image(); i.src = src; });
+
+  loadStory().then(() => {
+    $("#btn-continue").disabled = !readSlot("auto");
+  }).catch((err) => {
+    console.error(err);
+    alert("剧本加载失败，请通过本地服务器或 GitHub Pages 打开（不能直接双击 html 文件）。");
+  });
+
+  // 调试用
+  window.__iris = { get state() { return S; }, get script() { return script; }, jump: (l) => { jump(l); step(); } };
+})();

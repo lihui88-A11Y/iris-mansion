@@ -1,0 +1,213 @@
+/* ========== 鸢尾公馆 · 样式 ========== */
+:root {
+  --ink: #0b0a0d;
+  --paper: #e8dcc4;
+  --paper-dim: #b9ad96;
+  --blood: #9e1b22;
+  --blood-bright: #d4363f;
+  --gold: #c9a45c;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; background: #000; color: var(--paper);
+  font-family: var(--font-serif); overflow: hidden;
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+button { font-family: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+
+/* 9:16 舞台，手机全屏，电脑居中 */
+#game {
+  position: relative; margin: 0 auto; overflow: hidden; background: var(--ink);
+  width: 100vw; height: 100vh; height: 100dvh;
+  max-width: calc(100dvh * 9 / 16);
+}
+
+/* ---------- 舞台层 ---------- */
+#bg {
+  position: absolute; inset: 0; background-size: cover; background-position: center;
+  transition: opacity .8s ease, filter .8s ease; filter: brightness(.8) saturate(.85);
+}
+#bg.fading { opacity: 0; }
+#vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%);
+}
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+
+#chars { position: absolute; inset: 0; pointer-events: none; }
+.sprite {
+  position: absolute; bottom: 21%; width: 78%; aspect-ratio: 3 / 4;
+  background-size: cover; background-position: center top;
+  /* 占位立绘：用遮罩把背景融进场景里 */
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 42%, #000 55%, transparent 100%);
+          mask-image: radial-gradient(ellipse 55% 60% at 50% 42%, #000 55%, transparent 100%);
+  transition: opacity .45s ease, transform .45s ease, filter .3s ease, left .45s ease;
+  opacity: 0; transform: translateY(12px);
+}
+.sprite.on { opacity: 1; transform: translateY(0); }
+.sprite.dim { filter: brightness(.45) saturate(.6); }
+.sprite.pos-center { left: 11%; }
+.sprite.pos-left   { left: -14%; }
+.sprite.pos-right  { left: 36%; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: linear-gradient(to bottom, rgba(0,0,0,.7), transparent);
+}
+#sanity { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--paper-dim); }
+#sanity .bar { width: 72px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+#sanity-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blood), #c86a50); transition: width .6s ease; }
+#hud-btns { display: flex; gap: 4px; }
+#hud-btns button {
+  background: rgba(20,16,20,.6); color: var(--paper-dim); border: 1px solid rgba(201,164,92,.35);
+  font-size: 12px; padding: 4px 7px; border-radius: 3px;
+}
+#hud-btns button.active { color: var(--ink); background: var(--gold); }
+
+/* ---------- 对话框 ---------- */
+#textbox {
+  position: absolute; left: 3%; right: 3%; z-index: 15;
+  bottom: calc(env(safe-area-inset-bottom) + 3%);
+  min-height: 20%; padding: 26px 18px 18px;
+  background: linear-gradient(to bottom, rgba(18,13,16,.82), rgba(10,8,10,.94));
+  border: 1px solid rgba(201,164,92,.4); border-radius: 4px;
+  box-shadow: 0 0 30px rgba(0,0,0,.8), inset 0 0 20px rgba(158,27,34,.12);
+}
+#namebox {
+  position: absolute; top: -14px; left: 14px; padding: 3px 14px;
+  background: var(--ink); border: 1px solid var(--gold); color: var(--gold);
+  font-size: 15px; letter-spacing: 2px; min-width: 60px; text-align: center;
+}
+#namebox:empty { display: none; }
+#text { font-size: 16px; line-height: 1.8; letter-spacing: .5px; white-space: pre-wrap; min-height: 3.6em; }
+#text.narration { color: var(--paper-dim); font-style: italic; }
+#next-ind { position: absolute; right: 14px; bottom: 8px; font-size: 11px; color: var(--gold); animation: bob 1s infinite; opacity: 0; }
+#next-ind.show { opacity: 1; }
+@keyframes bob { 50% { transform: translateY(3px); } }
+
+/* ---------- 选项 ---------- */
+#choices {
+  position: absolute; left: 8%; right: 8%; top: 28%; z-index: 25;
+  display: flex; flex-direction: column; gap: 12px;
+}
+#choices button {
+  padding: 14px 16px; font-size: 15px; color: var(--paper); letter-spacing: 1px;
+  background: rgba(14,10,12,.88); border: 1px solid rgba(201,164,92,.5); border-radius: 3px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.6); animation: fadeUp .35s ease both;
+}
+#choices button:active { background: var(--blood); }
+#choices button.eerie { color: var(--blood-bright); border-color: var(--blood); font-style: italic; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- toast ---------- */
+#toast {
+  position: absolute; top: calc(env(safe-area-inset-top) + 50px); left: 50%; z-index: 40;
+  transform: translateX(-50%); padding: 8px 16px; font-size: 13px; white-space: nowrap;
+  background: rgba(10,8,10,.92); border: 1px solid var(--gold); color: var(--gold);
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+/* ---------- 章节卡 ---------- */
+#chapter-card {
+  position: absolute; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center;
+  background: #000; opacity: 0; pointer-events: none; transition: opacity .8s;
+}
+#chapter-card.show { opacity: 1; pointer-events: auto; }
+#chapter-card .inner { text-align: center; font-size: 22px; letter-spacing: 6px; color: var(--paper); line-height: 2; }
+#chapter-card .inner small { display: block; font-size: 12px; color: var(--blood-bright); letter-spacing: 4px; }
+
+/* ---------- 面板 ---------- */
+#panel { position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; }
+.panel-inner {
+  width: 90%; max-height: 80%; display: flex; flex-direction: column;
+  background: #15110f; border: 1px solid var(--gold); border-radius: 4px;
+  box-shadow: 0 0 40px rgba(0,0,0,.9);
+}
+.panel-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(201,164,92,.3); }
+.panel-head h2 { margin: 0; font-size: 17px; color: var(--gold); letter-spacing: 3px; }
+#panel-close { background: none; border: none; color: var(--paper-dim); font-size: 18px; }
+#panel-body { padding: 12px 16px 16px; overflow-y: auto; font-size: 14px; line-height: 1.7; }
+.clue { padding: 10px 0; border-bottom: 1px dashed rgba(201,164,92,.25); }
+.clue b { color: var(--gold); }
+.clue p { white-space: pre-line; margin: 4px 0 0; color: var(--paper-dim); }
+.log-line { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.log-line .who { color: var(--gold); margin-right: 6px; }
+.slot {
+  display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 12px;
+  background: rgba(255,255,255,.04); color: var(--paper); border: 1px solid rgba(201,164,92,.3); border-radius: 3px; font-size: 14px;
+}
+.slot small { display: block; color: var(--paper-dim); font-size: 12px; margin-top: 4px; }
+.menu-btn {
+  display: block; width: 100%; margin-bottom: 10px; padding: 12px;
+  background: rgba(255,255,255,.04); color: var(--paper); border: 1px solid rgba(201,164,92,.3); border-radius: 3px; font-size: 15px;
+}
+.stat-row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--paper-dim); }
+
+/* ---------- 标题画面 ---------- */
+#title-screen {
+  position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.85)), url(../assets/bg/gate.jpg) center / cover;
+}
+.title-wrap { text-align: center; padding: 0 24px; }
+.title-sub { font-size: 11px; letter-spacing: 6px; color: var(--gold); opacity: .8; }
+#title-screen h1 {
+  margin: 14px 0 10px; font-size: 52px; letter-spacing: 14px; font-weight: 700; color: var(--paper);
+  text-shadow: 0 0 18px rgba(158,27,34,.8), 2px 2px 0 rgba(0,0,0,.8);
+  animation: flicker 6s infinite;
+}
+.title-tag { font-size: 14px; color: var(--blood-bright); letter-spacing: 2px; margin-bottom: 48px; }
+.title-menu { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.title-menu button {
+  width: 180px; padding: 11px; font-size: 16px; letter-spacing: 6px; color: var(--paper);
+  background: rgba(10,8,10,.6); border: 1px solid rgba(201,164,92,.55); border-radius: 2px;
+}
+.title-menu button:disabled { opacity: .35; }
+.title-tip { margin-top: 40px; font-size: 11px; color: var(--paper-dim); letter-spacing: 2px; opacity: .7; }
+@keyframes flicker { 0%,92%,100% { opacity: 1; } 93% { opacity: .4; } 94% { opacity: 1; } 96% { opacity: .2; } 97% { opacity: 1; } }
+
+/* ---------- 结局画面 ---------- */
+#ending-screen { position: absolute; inset: 0; z-index: 55; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; animation: fadeIn 1.5s; }
+.ending-wrap { text-align: center; padding: 0 28px; }
+.ending-label { font-size: 12px; letter-spacing: 8px; color: var(--blood-bright); }
+#ending-title { font-size: 26px; letter-spacing: 6px; margin: 14px 0; color: var(--paper); }
+#ending-desc { font-size: 14px; color: var(--paper-dim); line-height: 1.8; margin-bottom: 36px; }
+#ending-back:disabled { opacity: 0; }
+#ending-back { transition: opacity .6s; padding: 10px 26px; background: none; color: var(--gold); border: 1px solid var(--gold); letter-spacing: 4px; font-size: 14px; }
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* ========== 恐怖特效 ========== */
+.shake { animation: shake .5s; }
+@keyframes shake {
+  10%,90% { transform: translate(-2px, 1px); } 20%,80% { transform: translate(4px, -2px); }
+  30%,50%,70% { transform: translate(-6px, 2px); } 40%,60% { transform: translate(6px, -1px); }
+}
+.fx-flash { background: #fff; animation: flash .5s forwards; }
+.fx-redflash { background: var(--blood); mix-blend-mode: multiply; animation: flash .9s forwards; }
+@keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+.fx-dark { background: #000; animation: darkpulse 1.6s forwards; }
+@keyframes darkpulse { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 画面故障 */
+.glitch #bg, .glitch #chars { animation: glitch .35s steps(2) 2; }
+@keyframes glitch {
+  0% { transform: translate(0); filter: hue-rotate(0); }
+  25% { transform: translate(-8px, 3px) skewX(4deg); filter: hue-rotate(90deg) contrast(1.6); }
+  50% { transform: translate(6px, -2px); filter: invert(.15) contrast(2); }
+  75% { transform: translate(-3px, 0) skewX(-3deg); filter: saturate(3) hue-rotate(-60deg); }
+  100% { transform: translate(0); filter: none; }
+}
+
+/* 理智值低：画面持续变得不对劲 */
+#game.low-sanity #bg { filter: brightness(.6) saturate(.4) sepia(.35) hue-rotate(-20deg); animation: breathe 5s ease-in-out infinite; }
+#game.low-sanity #vignette { background: radial-gradient(ellipse at center, transparent 30%, rgba(80,0,0,.85) 100%); animation: pulse 2.4s ease-in-out infinite; }
+#game.low-sanity #text { text-shadow: 1px 0 rgba(212,54,63,.6), -1px 0 rgba(80,160,200,.4); }
+@keyframes breathe { 50% { transform: scale(1.03); } }
+@keyframes pulse { 50% { opacity: .7; } }
+.glitch-char { color: var(--blood-bright); }

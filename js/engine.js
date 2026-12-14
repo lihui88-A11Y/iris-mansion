@@ -1,4 +1,4 @@
-/* ========== 鸢尾公馆 · 视觉小说引擎 ==========
+/* ========== 鸢尾古堡 · 视觉小说引擎 ==========
  * 剧本语法见 README.md「剧本写法」一节。
  */
 (() => {
@@ -89,8 +89,11 @@
   let log = [];
 
   function freshState() {
-    return { pc: 0, vars: { ...INITIAL_VARS }, clues: [], bg: "", chars: {}, amb: {}, flags: {} };
+    return { pc: 0, vars: { ...INITIAL_VARS }, clues: [], bg: "", chars: {}, amb: {}, flags: {}, player: DEFAULT_PLAYER_NAME };
   }
+
+  // 文本里的 {name} 替换成玩家名字
+  const fmt = (t) => String(t).replace(/\{name\}/g, (S && S.player) || DEFAULT_PLAYER_NAME);
 
   /* ---------------- 变量与条件 ---------------- */
   function applyEffects(str) {
@@ -161,7 +164,10 @@
       let n = el.chars.querySelector(`.sprite[data-id="${id}"]:not([data-removing])`);
       const def = CHARACTERS[id];
       if (!def) return;
-      const img = def.images[c.expr] || def.images.default;
+      let expr = c.expr;
+      // 觉醒度：好感够高时，默认立绘自动换成觉醒形态
+      if (def.awaken && expr === "default" && (S.vars[def.stat] || 0) >= def.awaken.at) expr = def.awaken.expr;
+      const img = def.images[expr] || def.images.default;
       if (!n) {
         n = document.createElement("div");
         n.className = "sprite";
@@ -169,6 +175,8 @@
         el.chars.appendChild(n);
         requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add("on")));
       }
+      if (n.dataset.img && n.dataset.img !== img) { n.classList.add("morph"); setTimeout(() => n.classList.remove("morph"), 900); }
+      n.dataset.img = img;
       n.style.backgroundImage = `url(${img})`;
       n.classList.remove("pos-left", "pos-center", "pos-right");
       n.classList.add("pos-" + (c.pos || "center"));
@@ -219,6 +227,8 @@
   function showText(who, text, focus) {
     clearTimeout(autoTimer);
     el.textbox.classList.remove("hidden");
+    who = fmt(who);
+    text = fmt(text);
     el.name.textContent = who === "旁白" ? "" : who;
     const c = focus && CHARACTERS[focus];
     el.name.style.color = c ? c.color : "";
@@ -305,7 +315,7 @@
         break;
       }
       case "route": {
-        // @route 前缀  → 跳到 前缀_好感最高男主，例如 ch1end_baiyan
+        // @route 前缀  → 跳到 前缀_好感最高男主，例如 ch1end_silas
         jump(`${args[0]}_${topLead()}`);
         break;
       }
@@ -314,7 +324,7 @@
         const id = arg.slice(0, sp);
         const [title, desc = ""] = arg.slice(sp + 1).split("|");
         if (!S.clues.find((c) => c.id === id)) {
-          S.clues.push({ id, title, desc: desc.replace(/\\n/g, "\n") });
+          S.clues.push({ id, title: fmt(title), desc: fmt(desc).replace(/\\n/g, "\n") });
           toast(`获得线索：${title}`);
         }
         break;
@@ -327,7 +337,7 @@
         else if (!skip && SFX[name]) SFX[name](p ? +p : undefined);
         break;
       }
-      case "toast": toast(arg); break;
+      case "toast": toast(fmt(arg)); break;
       case "hud": el.hud.classList.toggle("hidden", args[0] === "off"); break;
       case "textbox": el.textbox.classList.toggle("hidden", args[0] === "off"); break;
       case "wait": {
@@ -374,13 +384,13 @@
     el.choices.innerHTML = "";
     opts.filter((o) => evalCond(o.cond)).forEach((o, idx) => {
       const b = document.createElement("button");
-      b.textContent = glitchify(o.text).replace(/\u0000/g, "");
+      b.textContent = glitchify(fmt(o.text)).replace(/\u0000/g, "");
       if (o.cond && /sanity\s*</.test(o.cond)) b.classList.add("eerie");
       b.style.animationDelay = idx * 0.08 + "s";
       b.onclick = (e) => {
         e.stopPropagation();
         el.choices.innerHTML = "";
-        log.push({ who: "▶", text: o.text });
+        log.push({ who: "▶", text: fmt(o.text) });
         applyEffects(o.effects);
         if (jump(o.target)) { autosave(); step(); }
       };
@@ -406,8 +416,8 @@
     const got = JSON.parse(localStorage.getItem(ENDINGS_KEY) || "{}");
     got[id] = title;
     localStorage.setItem(ENDINGS_KEY, JSON.stringify(got));
-    $("#ending-title").textContent = title;
-    $("#ending-desc").textContent = desc;
+    $("#ending-title").textContent = fmt(title);
+    $("#ending-desc").textContent = fmt(desc);
     el.ending.classList.remove("hidden");
     // 防止玩家连点时误触“返回标题”
     const back = $("#ending-back");
@@ -505,8 +515,9 @@
     blocked = false;
   }
 
-  function newGame() {
+  function newGame(player) {
     S = freshState();
+    if (player) S.player = player;
     log = [];
     el.chars.innerHTML = "";
     setBg("black", true);
@@ -514,6 +525,23 @@
     SFX.stopAll();
     startPlay();
     step();
+  }
+
+  function askName() {
+    S = freshState();
+    openPanel("你的名字", `
+      <p style="color:var(--paper-dim);margin-top:0">邀请函上的名字被雨水洇开了。<br>你叫什么？</p>
+      <input id="name-input" maxlength="6" value="${esc(DEFAULT_PLAYER_NAME)}" autocomplete="off" />
+      <p style="color:var(--blood-bright);font-size:12px">※ 守则第五条：不要告诉任何人你的真名。</p>
+      <button class="menu-btn" id="name-ok">就叫这个名字</button>`);
+    const inp = $("#name-input");
+    const ok = () => {
+      const v = inp.value.trim().replace(/[{}<>]/g, "") || DEFAULT_PLAYER_NAME;
+      closePanel();
+      newGame(v);
+    };
+    $("#name-ok").onclick = ok;
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); });
   }
 
   function backToTitle() {
@@ -564,7 +592,7 @@
     if (!b) return;
     SFX.unlock();
     const a = b.dataset.title;
-    if (a === "new") newGame();
+    if (a === "new") askName();
     else if (a === "continue") { const d = readSlot("auto"); if (d) restore(d); }
     else if (a === "load") { S = S || freshState(); panelSaveLoad("load"); }
   });

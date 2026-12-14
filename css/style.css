@@ -1,4 +1,4 @@
-/* ========== 鸢尾公馆 · 样式 ========== */
+/* ========== 鸢尾古堡 · 样式 ========== */
 :root {
   --ink: #0b0a0d;
   --paper: #e8dcc4;
@@ -124,7 +124,7 @@ button { font-family: inherit; cursor: pointer; }
 #chapter-card .inner small { display: block; font-size: 12px; color: var(--blood-bright); letter-spacing: 4px; }
 
 /* ---------- 面板 ---------- */
-#panel { position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; }
+#panel { position: absolute; inset: 0; z-index: 70; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; }
 .panel-inner {
   width: 90%; max-height: 80%; display: flex; flex-direction: column;
   background: #15110f; border: 1px solid var(--gold); border-radius: 4px;
@@ -211,3 +211,18 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes breathe { 50% { transform: scale(1.03); } }
 @keyframes pulse { 50% { opacity: .7; } }
 .glitch-char { color: var(--blood-bright); }
+
+/* 名字输入 */
+#name-input {
+  width: 100%; padding: 12px; margin: 6px 0 4px; font-size: 18px; text-align: center; letter-spacing: 4px;
+  background: rgba(0,0,0,.4); color: var(--paper); border: 1px solid var(--gold); border-radius: 3px;
+  font-family: inherit; -webkit-user-select: text; user-select: text;
+}
+/* 立绘变形（觉醒） */
+.sprite.morph { animation: morph .9s ease; }
+@keyframes morph {
+  0% { filter: brightness(2) contrast(2) hue-rotate(0); transform: scale(1); }
+  30% { filter: invert(1) contrast(3); transform: scale(1.05) skewX(4deg); }
+  60% { filter: brightness(.3) hue-rotate(180deg); transform: scale(.98) skewX(-3deg); }
+  100% { filter: none; transform: scale(1); }
+}

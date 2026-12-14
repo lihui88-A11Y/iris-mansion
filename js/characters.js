@@ -38,6 +38,11 @@ const BACKGROUNDS = {
   hall: "assets/bg/hall.jpg",
   room: "assets/bg/room.jpg",
   basement: "assets/bg/basement.jpg",
+  library: "assets/bg/library.jpg",
+  chapel: "assets/bg/chapel.jpg",
+  mirror: "assets/bg/mirror.jpg",
+  // CG（整屏插画，同样用 @bg 显示）
+  cg_silas_memory: "assets/cg/silas_memory.jpg",
   black: "",
 };
 
@@ -50,4 +55,4 @@ const INITIAL_VARS = {
 };
 
 /* 剧本文件，按顺序加载 */
-const STORY_FILES = ["story/prologue.txt"];
+const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt"];

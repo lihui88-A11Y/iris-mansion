@@ -334,7 +334,8 @@
 
 #demo_end
 @hide all
-@end demo_prologue 序章 · 完|你在古堡度过了第一个血月之夜。守则里有一条是假的——你发现是哪一条了吗？（Demo 到此结束，第一章制作中）
+// 序章结束，进入第一章（story/chapter1.txt）
+@jump c1_start
 
 // ---------- 理智归零：失踪结局 ----------
 #sanity_zero

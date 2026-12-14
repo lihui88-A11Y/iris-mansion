@@ -382,6 +382,7 @@
     clearTimeout(autoTimer);
     el.next.classList.remove("show");
     el.choices.innerHTML = "";
+    const shownAt = Date.now();
     opts.filter((o) => evalCond(o.cond)).forEach((o, idx) => {
       const b = document.createElement("button");
       b.textContent = glitchify(fmt(o.text)).replace(/\u0000/g, "");
@@ -389,6 +390,7 @@
       b.style.animationDelay = idx * 0.08 + "s";
       b.onclick = (e) => {
         e.stopPropagation();
+        if (Date.now() - shownAt < 450) return; // 防止连点推进文字时误选
         el.choices.innerHTML = "";
         log.push({ who: "▶", text: fmt(o.text) });
         applyEffects(o.effects);

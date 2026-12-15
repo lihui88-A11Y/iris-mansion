@@ -577,7 +577,8 @@
       const t = tierOf(id);
       const hearts = TIERS.map((_, i) => `<i class="${i <= t && (S.vars[c.stat] || 0) >= TIERS[i] ? "on" : ""}" style="--c:${c.color}"></i>`).join("");
       const call = callOf(id);
-      return `<div class="bond"><div class="bond-top"><b style="color:${c.color}">${esc(c.name)}</b><span class="bond-meter">${esc(c.meter || "好感")} · ${esc(TIER_NAMES[t])}</span><span class="bond-hearts">${hearts}</span></div>
+      const locked = S.flags["route_" + id] ? `<span class="bond-lock">个人线</span>` : "";
+      return `<div class="bond"><div class="bond-top"><b style="color:${c.color}">${esc(c.name)}</b><span class="bond-meter">${esc(c.meter || "好感")} · ${esc(TIER_NAMES[t])}</span>${locked}<span class="bond-hearts">${hearts}</span></div>
         <p>${esc(fmt((c.tierHints || [])[t] || ""))}${call ? `<br><small>他叫你：“${esc(fmt(call))}”</small>` : ""}</p></div>`;
     }).join("") + `</div>`;
   }

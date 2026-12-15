@@ -79,4 +79,4 @@ const INITIAL_VARS = {
 };
 
 /* 剧本文件，按顺序加载 */
-const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt"];
+const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt", "story/chapter3.txt"];

@@ -57,7 +57,7 @@
 
 #c2_ask_cain
 凯恩：……有。
-他从风衣里翻出那本沾血的卷宗，翻到最后一页。
+他从风衣里翻出一本封皮沾着黑血的卷宗，翻到最后一页。
 凯恩：“鸢尾魔女，伊莉丝。四百年前与恶魔立约，以古堡为祭坛，吞食宾客之名。”
 凯恩：教会的说法是，这破地方就是她的胃。进来的人，都是她的饭。
 凯恩：……所以别乱跑，听懂没？被吃了老子可不去她胃里捞你。
@@ -118,7 +118,7 @@
 @map 第三天 · 下午|CASTLE MAP · 只来得及去一个地方
 ? 藏书室|西拉斯在擦银器。去问问里古堡的事|silas -> c2_day_silas [silas+5]
 ? 庭院|凯恩坐在石阶上，一颗一颗地装银弹|cain -> c2_day_cain [cain+5]
-? 地下室|脚踝上的丝线，一直往下延伸|noel -> c2_day_noel [noel+5, sanity-5]
+? 地下室|楼梯下面，隐约传来缝纫机的声音|noel -> c2_day_noel [noel+5, sanity-5]
 
 #c2_day_silas
 @bg library
@@ -171,7 +171,14 @@
 #c2_day_noel
 @bg basement
 @sfx drone on
+@if noel_thread -> c2_day_noel_thread
+我顺着记忆里那条幽暗的走廊，一步一步走下那段“不存在”的台阶。
+@jump c2_day_noel_go
+
+#c2_day_noel_thread
 我拉着脚踝上那根黑色的丝线，一步一步往下走。
+
+#c2_day_noel_go
 台阶比上次还长。数到第一百级的时候，我听见了缝纫机的声音。
 @show noel center
 诺艾尔：你自己下来了。
@@ -399,7 +406,15 @@
 @show silas center
 西拉斯：没事了。她不会来这里。
 {name}：西拉斯，你的手——
+@if silas_brand -> c2r_silas_brand_again
+@if brand -> c2r_silas_brand_again
+他的白手套正在冒烟。手套边缘的皮肤上，一朵黑色的鸢尾烙印正在燃烧，已经一路爬上了他的手腕和脖子。
+@jump c2r_silas_brand_say
+
+#c2r_silas_brand_again
 他的手套又在冒烟了。这一次，黑色的鸢尾已经烧过了手腕，爬上了他的脖子。
+
+#c2r_silas_brand_say
 西拉斯：哎呀，被看见了。
 西拉斯：没关系的，这点小伤——
 {name}：你不会说谎的。那你告诉我，这是什么。
@@ -461,10 +476,19 @@
 @bg cg_silas_memory
 @effect flash
 @sfx bell 1
+@if memory2 -> c2r_silas_mem_again
+那一瞬间，我脑海里忽然撞进一段不属于这一世的画面——
+碎掉的彩窗。满地的白色鸢尾花瓣。跪在地上抱着我、哭得发抖的他。
+而倒在他怀里的“我”，手里死死攥着一张写满字的纸。
+@jump c2r_silas_mem_paper
+
+#c2r_silas_mem_again
 那一瞬间，我又看见了那个画面。
 碎掉的彩窗。白色的花瓣。哭着的他。
 但这一次，我看清了更多——
 倒在他怀里的“我”，手里攥着一张写满字的纸。
+
+#c2r_silas_mem_paper
 纸上只写着一个名字。那不是我的名字。
 @clue memory3 记忆碎片 · 三|又一段前世：死去的“我”手里攥着一张纸，上面写着一个名字。那不是我的名字。
 @wait 800
@@ -557,7 +581,7 @@
 雨停了。长椅上的猎魔人们，不知道什么时候都消失了。
 凯恩把十字架缠在手腕上，打了个死结。
 凯恩：喂。有件事，老子得跟你说清楚。
-他从口袋里掏出那封盖着火漆的信。
+他从口袋里掏出一封盖着教会火漆的密令。
 凯恩：教会的命令。净化鸢尾古堡，包括所有客人。
 凯恩：……包括你。
 {name}：……那你会杀我吗？
@@ -573,7 +597,19 @@
 // =================== 诺艾尔 · 人偶工房 ===================
 #c2r_noel
 @effect glitch
+@if noel_thread_ring -> c2r_noel_pull_ring
+@if noel_thread -> c2r_noel_pull_ankle
+地板缝里忽然窜出无数根黑线，缠住我的手腕猛地往下一拉——
+@jump c2r_noel_fall
+
+#c2r_noel_pull_ring
+无名指上的丝线，突然绷紧了。
+@jump c2r_noel_fall
+
+#c2r_noel_pull_ankle
 脚踝上的丝线，突然绷紧了。
+
+#c2r_noel_fall
 下一秒，地板像水一样裂开，我整个人往下坠——
 @hide all
 @bg basement
@@ -852,7 +888,7 @@
 她尖叫着缩回了手，像是被烫到了。
 我转身就跑。一直跑，一直跑，跑到双腿再也抬不起来。
 @set sanity-15
-@clue alone 一个人|第四夜，没有人来救我。我的手心里亮起了一朵白鸢尾，女主人好像很怕它。
+@clue alone2 一个人|第四夜，没有人来救我。我的手心里亮起了一朵白鸢尾，女主人好像很怕它。
 @jump c2_tower
 
 #c2s_silas
@@ -926,7 +962,9 @@
 钟声戛然而止。
 我跌坐在地上，浑身发抖。
 女主人没有脸。她在找一张脸。我的脸。
+@if !noel_maker -> c2_tower_plate
 诺艾尔说，我身上有她的味道。
+#c2_tower_plate
 画廊里的铜牌上写着——“第一位客人”。
 ……我到底是谁？
 @sfx bell 1
@@ -987,25 +1025,32 @@
 @sfx drone on
 天亮了。血月还挂在天上。
 还有三夜。
-@if silas>=60 -> c2_end_silas
-@if cain>=60 -> c2_end_cain
-@if noel>=60 -> c2_end_noel
+@route c2e 60
+
+#c2e_none
 @jump c2_end_final
 
-#c2_end_silas
+#c2e_silas
 回房间的路上，西拉斯一直走在我身边。他什么都没问。
 只是在门口，他忽然低声说了一句：
 西拉斯：{call:silas}。不管您是谁——
 西拉斯：您都是我等的那个人。
 @jump c2_end_final
 
-#c2_end_cain
+#c2e_cain
+@if !mira_cross -> c2e_cain_nocross
 凯恩靠在我门外的墙上，手腕上缠着那条十字架。
+@jump c2e_cain_say
+
+#c2e_cain_nocross
+凯恩靠在我门外的墙上，手按在腰间的银色左轮上。
+
+#c2e_cain_say
 凯恩：……喂。睡吧。
 凯恩：老子在这儿。什么东西来了，先过老子这关。
 @jump c2_end_final
 
-#c2_end_noel
+#c2e_noel
 睡着之前，我听见地板下面传来很轻的声音。
 是缝纫机。
 诺艾尔在缝东西。我知道他在缝什么。
@@ -1016,7 +1061,8 @@
 姐姐被困在钟里。
 女主人在找我的脸。
 而守则——还在一条一条地长出来。
-@end chapter2 第二章 · 完|还有三夜。“它”就是你？（第三章制作中）
+@wait 1000
+@jump c3_start
 
 // =================== 坏结局：说出真名 ===================
 #c2_bad_name

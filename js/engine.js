@@ -92,8 +92,29 @@
     return { pc: 0, vars: { ...INITIAL_VARS }, clues: [], bg: "", chars: {}, amb: {}, flags: {}, player: DEFAULT_PLAYER_NAME };
   }
 
-  // 文本里的 {name} 替换成玩家名字
-  const fmt = (t) => String(t).replace(/\{name\}/g, (S && S.player) || DEFAULT_PLAYER_NAME);
+  // 当前好感档位（0 疏远 / 1 在意 / 2 心动 / 3 深爱）
+  function tierOf(id) {
+    const v = (S && S.vars[CHARACTERS[id].stat]) || 0;
+    let t = 0;
+    TIERS.forEach((th, i) => { if (v >= th) t = i; });
+    return t;
+  }
+  // 男主对女主的称呼，随好感变化
+  // 第 i 级称呼（i≥1）除了好感达标，还需要剧情里 @set call{i}_{id} 解锁（让“改口”先在剧情里发生）
+  function callOf(id) {
+    const c = CHARACTERS[id];
+    if (!c || !c.calls) return "";
+    const v = (S && S.vars[c.stat]) || 0;
+    let r = c.calls[0][1];
+    c.calls.forEach(([th, word], i) => {
+      if (v >= th && (i === 0 || (S && S.flags[`call${i}_${id}`]))) r = word;
+    });
+    return r;
+  }
+  // 文本里的 {name} 替换成玩家名字，{call:silas} 替换成西拉斯当前对你的称呼
+  const fmt = (t) => String(t)
+    .replace(/\{call:(\w+)\}/g, (_, id) => callOf(id))
+    .replace(/\{name\}/g, (S && S.player) || DEFAULT_PLAYER_NAME);
 
   /* ---------------- 变量与条件 ---------------- */
   function applyEffects(str) {
@@ -109,7 +130,7 @@
         S.vars.sanity = Math.max(0, Math.min(100, S.vars.sanity));
         if (op === "-" && v > 0) toast(`理智 -${v}`);
       }
-      if (CHARACTERS[k] && op === "+" && v > 0 && !skip) heartToast(k);
+      if (CHARACTERS[k] && v > 0 && op !== "=" && !skip) heartToast(k, op === "+");
     });
     updateHud();
   }
@@ -196,7 +217,10 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1600);
   }
-  function heartToast(id) { toast(`${CHARACTERS[id].name} 对你的印象发生了变化`); }
+  function heartToast(id, up) {
+    const c = CHARACTERS[id];
+    toast((up ? c.toastUp : c.toastDown) || `${c.name} 对你的印象发生了变化`);
+  }
 
   function effect(name) {
     if (skip && name !== "glitch") return;
@@ -286,7 +310,10 @@
       S.pc++;
 
       if (line.t === "say") { showText(line.who, line.text, line.focus); return; }
-      if (line.t === "choice") { showChoices(line.opts); return; }
+      if (line.t === "choice") {
+        if (S.mapMode) showMap(line.opts, S.mapMode); else showChoices(line.opts);
+        return;
+      }
       if (runCmd(line) === "block") return;
     }
   }
@@ -315,8 +342,12 @@
         break;
       }
       case "route": {
-        // @route 前缀  → 跳到 前缀_好感最高男主，例如 ch1end_silas
-        jump(`${args[0]}_${topLead()}`);
+        // @route 前缀 [门槛] → 跳到 前缀_好感最高男主，例如 c1r_silas
+        // 带门槛时，最高的人也没达到门槛 → 跳到 前缀_none（没有人来）
+        const best = topLead();
+        const need = args[1] ? +args[1] : null;
+        if (need !== null && (S.vars[best] || 0) < need) jump(`${args[0]}_none`);
+        else jump(`${args[0]}_${best}`);
         break;
       }
       case "clue": {
@@ -339,6 +370,18 @@
         break;
       }
       case "toast": toast(fmt(arg)); break;
+      case "map": {
+        // @map 标题|副标题 → 下一组选项显示成古堡地图
+        const [t, sub = ""] = arg.split("|");
+        S.mapMode = { title: t, sub };
+        break;
+      }
+      case "letter": {
+        // @letter silas|正文（\n 换行）|署名
+        const [who, body = "", sign = ""] = arg.split("|");
+        showLetter(who.trim(), body, sign);
+        return "block";
+      }
       case "hud": el.hud.classList.toggle("hidden", args[0] === "off"); break;
       case "textbox": el.textbox.classList.toggle("hidden", args[0] === "off"); break;
       case "wait": {
@@ -401,8 +444,69 @@
     });
   }
 
+  /* ---------------- 古堡地图 ---------------- */
+  // 地图选项写法：? 地点名|一句描述|角色ID -> 标签 [效果] {条件}
+  const mapEl = document.createElement("div");
+  mapEl.id = "map"; mapEl.className = "hidden";
+  game.appendChild(mapEl);
+
+  function showMap(opts, mode) {
+    stopSkip();
+    clearTimeout(autoTimer);
+    el.next.classList.remove("show");
+    el.textbox.classList.add("hidden");
+    const shownAt = Date.now();
+    const cards = opts.filter((o) => evalCond(o.cond)).map((o, idx) => {
+      const [place, desc = "", who = ""] = fmt(o.text).split("|").map((x) => x.trim());
+      const c = CHARACTERS[who];
+      const avatar = c ? `<div class="map-ava" style="background-image:url(${c.images.default});border-color:${c.color}"></div>` : `<div class="map-ava none">✦</div>`;
+      return `<button class="map-card" data-i="${idx}" style="animation-delay:${idx * 0.08}s">${avatar}<div class="map-txt"><b>${esc(place)}</b><small>${esc(desc)}</small>${c ? `<em style="color:${c.color}">${esc(c.name)}</em>` : ""}</div></button>`;
+    });
+    const shown = opts.filter((o) => evalCond(o.cond));
+    mapEl.innerHTML = `<div class="map-inner"><div class="map-head"><small>${esc(fmt(mode.sub || "CASTLE MAP"))}</small>${esc(fmt(mode.title))}</div><div class="map-grid">${cards.join("")}</div></div>`;
+    mapEl.classList.remove("hidden");
+    mapEl.querySelectorAll(".map-card").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        if (Date.now() - shownAt < 450) return;
+        const o = shown[+b.dataset.i];
+        mapEl.classList.add("hidden");
+        S.mapMode = null;
+        log.push({ who: "▶", text: fmt(o.text).split("|")[0] });
+        applyEffects(o.effects);
+        if (jump(o.target)) { autosave(); step(); }
+      };
+    });
+  }
+
+  /* ---------------- 信件 ---------------- */
+  const letterEl = document.createElement("div");
+  letterEl.id = "letter"; letterEl.className = "hidden";
+  game.appendChild(letterEl);
+
+  function showLetter(who, body, sign) {
+    stopSkip();
+    clearTimeout(autoTimer);
+    el.textbox.classList.add("hidden");
+    el.next.classList.remove("show");
+    blocked = true;
+    const text = fmt(body).replace(/\\n/g, "\n");
+    letterEl.innerHTML = `<div class="paper paper-${esc(who)}"><div class="paper-body">${esc(text)}</div>${sign ? `<div class="paper-sign">${esc(fmt(sign))}</div>` : ""}<div class="paper-tip">点击收起</div></div>`;
+    letterEl.classList.remove("hidden");
+    log.push({ who: "✉", text: text + (sign ? " ——" + fmt(sign) : "") });
+    const openedAt = Date.now();
+    letterEl.onclick = (e) => {
+      e.stopPropagation();
+      if (Date.now() - openedAt < 600) return;
+      letterEl.classList.add("hidden");
+      letterEl.onclick = null;
+      blocked = false;
+      step();
+    };
+  }
+
   function advance() {
-    if (blocked || el.choices.children.length || !el.panel.classList.contains("hidden")) return;
+    if (blocked || el.choices.children.length || !mapEl.classList.contains("hidden") || !el.panel.classList.contains("hidden")) return;
     if (typing) { typingFinish(); return; }
     if (waitingTap) { waitingTap = false; step(); }
   }
@@ -438,6 +542,7 @@
 
   function restore(data) {
     S = { ...freshState(), ...data };
+    mapEl.classList.add("hidden"); letterEl.classList.add("hidden"); letterEl.onclick = null;
     el.chars.innerHTML = "";
     setBg(S.bg, true);
     renderChars(null);
@@ -467,11 +572,21 @@
     return `${name}<small>${new Date(d.time).toLocaleString("zh-CN")} · ${esc(d.preview || "")}</small>`;
   }
 
+  function bondsHtml() {
+    return `<div class="bonds">` + Object.entries(CHARACTERS).map(([id, c]) => {
+      const t = tierOf(id);
+      const hearts = TIERS.map((_, i) => `<i class="${i <= t && (S.vars[c.stat] || 0) >= TIERS[i] ? "on" : ""}" style="--c:${c.color}"></i>`).join("");
+      const call = callOf(id);
+      return `<div class="bond"><div class="bond-top"><b style="color:${c.color}">${esc(c.name)}</b><span class="bond-meter">${esc(c.meter || "好感")} · ${esc(TIER_NAMES[t])}</span><span class="bond-hearts">${hearts}</span></div>
+        <p>${esc(fmt((c.tierHints || [])[t] || ""))}${call ? `<br><small>他叫你：“${esc(fmt(call))}”</small>` : ""}</p></div>`;
+    }).join("") + `</div>`;
+  }
+
   function panelNotes() {
     const list = S.clues.length
       ? S.clues.map((c) => `<div class="clue"><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>`).join("")
       : `<p style="color:var(--paper-dim)">还没有收集到线索。</p>`;
-    openPanel("调查笔记", list);
+    openPanel("调查笔记", `<h3 class="notes-h">羁绊</h3>${bondsHtml()}<h3 class="notes-h">线索</h3>${list}`);
   }
   function panelLog() {
     openPanel("回顾", log.map((l) => `<div class="log-line">${l.who ? `<span class="who">${esc(l.who)}</span>` : ""}${esc(l.text)}</div>`).join("") || "（空）");
@@ -511,6 +626,7 @@
 
   /* ---------------- 标题 / 流程 ---------------- */
   function startPlay() {
+    mapEl.classList.add("hidden"); letterEl.classList.add("hidden");
     el.title.classList.add("hidden");
     el.ending.classList.add("hidden");
     el.hud.classList.remove("hidden");
@@ -557,13 +673,14 @@
     el.choices.innerHTML = "";
     el.chars.innerHTML = "";
     el.ending.classList.add("hidden");
+    mapEl.classList.add("hidden"); letterEl.classList.add("hidden"); letterEl.onclick = null; blocked = false;
     el.title.classList.remove("hidden");
     $("#btn-continue").disabled = !readSlot("auto");
   }
 
   /* ---------------- 事件 ---------------- */
   game.addEventListener("click", (e) => {
-    if (e.target.closest("button, #panel, #title-screen, #ending-screen")) return;
+    if (e.target.closest("button, #panel, #title-screen, #ending-screen, #map, #letter")) return;
     if (skip) { stopSkip(); return; }
     advance();
   });

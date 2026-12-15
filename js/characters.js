@@ -9,22 +9,41 @@ const CHARACTERS = {
     color: "#c9a45c",
     stat: "silas",                        // 对应的好感度变量
     images: { default: "assets/char/silas.jpg" },
+    meter: "心门",                         // 笔记里显示的数值名：他的爱不会变，变的是他敢不敢再期待
+    calls: [[0, "小姐"], [30, "我的小姐"], [60, "{name}"]],   // 称呼随好感变化，剧本里写 {call:silas}
+    tierHints: ["他笑得无懈可击。笑得越完美，离你越远。", "他偶尔会走神，看着你，像在看很远的地方。", "他不太会笑了。在你面前，他忘了戴面具。", "他不再掩饰了。"],
+    toastUp: "西拉斯的心门，松动了一点",
+    toastDown: "西拉斯的笑容，又变得完美了",
   },
   cain: {
     name: "凯恩",
     color: "#a8b4c0",
     stat: "cain",
     images: { default: "assets/char/cain.jpg" },
+    meter: "好感",
+    calls: [[0, "麻烦精"], [30, "你"], [60, "{name}"]],
+    tierHints: ["他嫌你麻烦。", "他嘴上骂着，脚步却慢下来等你。", "他总是挡在你前面半步。", "他看你的眼神，像看着这世上唯一干净的东西。"],
+    toastUp: "凯恩对你的好感上升了",
+    toastDown: "凯恩：“……啧。”",
   },
   noel: {
     name: "诺艾尔",
     color: "#9fc3e0",
     stat: "noel",
     images: { default: "assets/char/noel.jpg", awake: "assets/char/noel_awake.jpg" },
+    meter: "安心",                         // 他的执念不会变，变的是他信不信你会回来
+    calls: [[0, "你"], [30, "第三百一十七号"], [60, "{name}"]],
+    tierHints: ["他歪着头观察你，像在看一个新玩具。", "他会把多出来的手藏起来，怕吓到你。", "他所有的眼睛，都只看着你。", "他相信，你这一次不会走了。"],
+    toastUp: "诺艾尔安心了一点",
+    toastDown: "诺艾尔的裂缝里，有什么睁开了眼睛",
     // 觉醒度：好感达到 at 后，默认立绘自动换成觉醒形态
     awaken: { at: 30, expr: "awake" },
   },
 };
+
+/* 好感分档：疏远 0+ / 在意 30+ / 心动 60+ / 深爱 80+ */
+const TIERS = [0, 30, 60, 80];
+const TIER_NAMES = ["疏远", "在意", "心动", "深爱"];
 
 /* 其他会说话的人（不是可攻略角色）。剧本里"名字：台词"只有登记过的名字才会被当作台词。
  * {name} 代表女主（玩家开局输入的名字）。

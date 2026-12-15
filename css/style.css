@@ -56,17 +56,17 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- HUD ---------- */
 #hud {
   position: absolute; top: 0; left: 0; right: 0; z-index: 20;
-  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
   background: linear-gradient(to bottom, rgba(0,0,0,.7), transparent);
 }
-#sanity { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--paper-dim); }
-#sanity .bar { width: 72px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+#sanity { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--paper-dim); flex: none; }
+#sanity .bar { width: 54px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
 #sanity-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blood), #c86a50); transition: width .6s ease; }
-#hud-btns { display: flex; gap: 4px; }
+#hud-btns { display: flex; gap: 3px; flex-wrap: nowrap; }
 #hud-btns button {
   background: rgba(20,16,20,.6); color: var(--paper-dim); border: 1px solid rgba(201,164,92,.35);
-  font-size: 12px; padding: 4px 7px; border-radius: 3px;
+  font-size: 11.5px; padding: 4px 5px; border-radius: 3px; white-space: nowrap;
 }
 #hud-btns button.active { color: var(--ink); background: var(--gold); }
 
@@ -289,11 +289,43 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- 羁绊 ---------- */
 .notes-h { margin: 6px 0 4px; font-size: 13px; color: var(--blood-bright); letter-spacing: 4px; font-weight: normal; }
 .bond { padding: 8px 0; border-bottom: 1px dashed rgba(201,164,92,.25); }
-.bond-top { display: flex; align-items: center; gap: 8px; }
+.bond-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bond-meter { font-size: 12px; color: var(--paper-dim); }
 .bond-lock { font-size: 11px; color: var(--gold); border: 1px solid rgba(168,36,44,.8); background: rgba(168,36,44,.22); padding: 1px 6px; border-radius: 3px; letter-spacing: 1px; }
+.bond-val { font-size: 12px; color: var(--paper); opacity: .85; font-variant-numeric: tabular-nums; }
 .bond-hearts { margin-left: auto; display: flex; gap: 3px; }
 .bond-hearts i { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid var(--c); opacity: .5; }
 .bond-hearts i.on { background: var(--c); opacity: 1; }
-.bond p { margin: 4px 0 0; color: var(--paper-dim); font-size: 13px; }
+.bond-bar {
+  position: relative; height: 7px; margin-top: 7px;
+  background: rgba(255,255,255,.1); border-radius: 4px; overflow: hidden;
+}
+.bond-bar-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+.bond-bar .tick {
+  position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(11,10,13,.85);
+}
+.bond-bar .tick.lock { width: 2px; background: rgba(212,54,63,.85); }
+.bond-ticks { position: relative; height: 14px; margin-top: 2px; font-size: 10px; color: var(--paper-dim); opacity: .7; }
+.bond-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.bond-ticks span:first-child { transform: none; }
+.bond p { margin: 5px 0 0; color: var(--paper-dim); font-size: 13px; }
 .bond p small { color: var(--paper); opacity: .75; }
+
+/* ---------- 好感变动浮窗（独立于 #toast，不会被理智/线索覆盖） ---------- */
+#bond-feed {
+  position: absolute; top: calc(env(safe-area-inset-top) + 90px); left: 50%; z-index: 41;
+  transform: translateX(-50%); width: 84%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  pointer-events: none;
+}
+.bond-pop {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 7px 14px; border-radius: 4px; max-width: 100%;
+  background: rgba(12,9,13,.94); border: 1px solid var(--c, var(--gold));
+  box-shadow: 0 4px 18px rgba(0,0,0,.7); animation: fadeUp .25s ease both;
+  transition: opacity .35s ease, transform .35s ease;
+}
+.bond-pop.up b { color: var(--c, var(--gold)); font-size: 13px; letter-spacing: 1px; }
+.bond-pop.down { border-color: var(--blood-bright); background: rgba(26,10,14,.94); }
+.bond-pop.down b { color: #ff7a82; font-size: 13px; letter-spacing: 1px; }
+.bond-pop small { color: var(--paper-dim); font-size: 11px; margin-top: 2px; }
+.bond-pop.fade { opacity: 0; transform: translateY(-6px); }

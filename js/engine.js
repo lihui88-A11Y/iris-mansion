@@ -17,6 +17,8 @@
 
   const SAVE_KEY = "iris_save_";
   const ENDINGS_KEY = "iris_endings";
+  const BOND_NUM_KEY = "iris_bond_num";
+  const showBondNum = () => localStorage.getItem(BOND_NUM_KEY) !== "0";
   const NAME_TO_ID = {};
   Object.entries(CHARACTERS).forEach(([id, c]) => (NAME_TO_ID[c.name] = id));
   const SPEAKERS = new Set([...Object.keys(NAME_TO_ID), ...EXTRA_SPEAKERS]);
@@ -125,12 +127,15 @@
       const [, k, op, vRaw] = m;
       const v = +vRaw;
       const cur = S.vars[k] || 0;
-      S.vars[k] = op === "+" ? cur + v : op === "-" ? cur - v : v;
+      const rawNext = op === "+" ? cur + v : op === "-" ? cur - v : v;
+      S.vars[k] = CHARACTERS[k] ? Math.max(0, Math.min(100, rawNext)) : rawNext;
       if (k === "sanity") {
         S.vars.sanity = Math.max(0, Math.min(100, S.vars.sanity));
         if (op === "-" && v > 0) toast(`理智 -${v}`);
       }
-      if (CHARACTERS[k] && v > 0 && op !== "=" && !skip) heartToast(k, op === "+");
+      if (CHARACTERS[k] && v !== 0 && op !== "=" && !skip) {
+        heartToast(k, op === "+" ? v : -v);
+      }
     });
     updateHud();
   }
@@ -217,9 +222,27 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.toast.classList.remove("show"), 1600);
   }
-  function heartToast(id, up) {
+  const bondFeed = document.createElement("div");
+  bondFeed.id = "bond-feed";
+  game.appendChild(bondFeed);
+
+  function heartToast(id, delta) {
     const c = CHARACTERS[id];
-    toast((up ? c.toastUp : c.toastDown) || `${c.name} 对你的印象发生了变化`);
+    const up = delta > 0;
+    const meter = c.meter || "好感";
+    const sign = up ? `+${delta}` : `${delta}`;
+    const head = showBondNum()
+      ? `${up ? "✦" : "✧"} ${c.name} · ${meter} ${sign}`
+      : `${up ? "✦" : "✧"} ${c.name} · ${meter}${up ? "上升" : "下降"}`;
+    const sub = (up ? c.toastUp : c.toastDown) || `${c.name} 对你的印象发生了变化`;
+    const d = document.createElement("div");
+    d.className = "bond-pop " + (up ? "up" : "down");
+    d.style.setProperty("--c", c.color);
+    d.innerHTML = `<b>${esc(head)}</b><small>${esc(sub)}</small>`;
+    bondFeed.appendChild(d);
+    while (bondFeed.children.length > 3) bondFeed.firstElementChild.remove();
+    setTimeout(() => d.classList.add("fade"), 2000);
+    setTimeout(() => d.remove(), 2350);
   }
 
   function effect(name) {
@@ -543,6 +566,7 @@
   function restore(data) {
     S = { ...freshState(), ...data };
     mapEl.classList.add("hidden"); letterEl.classList.add("hidden"); letterEl.onclick = null;
+    bondFeed.innerHTML = "";
     el.chars.innerHTML = "";
     setBg(S.bg, true);
     renderChars(null);
@@ -573,14 +597,28 @@
   }
 
   function bondsHtml() {
+    const showNum = showBondNum();
     return `<div class="bonds">` + Object.entries(CHARACTERS).map(([id, c]) => {
+      const val = S.vars[c.stat] || 0;
+      const pct = Math.max(0, Math.min(100, val));
       const t = tierOf(id);
-      const hearts = TIERS.map((_, i) => `<i class="${i <= t && (S.vars[c.stat] || 0) >= TIERS[i] ? "on" : ""}" style="--c:${c.color}"></i>`).join("");
+      const hearts = TIERS.map((_, i) => `<i class="${i <= t && val >= TIERS[i] ? "on" : ""}" style="--c:${c.color}"></i>`).join("");
       const call = callOf(id);
       const locked = S.flags["route_" + id] ? `<span class="bond-lock">个人线</span>` : "";
-      return `<div class="bond"><div class="bond-top"><b style="color:${c.color}">${esc(c.name)}</b><span class="bond-meter">${esc(c.meter || "好感")} · ${esc(TIER_NAMES[t])}</span>${locked}<span class="bond-hearts">${hearts}</span></div>
-        <p>${esc(fmt((c.tierHints || [])[t] || ""))}${call ? `<br><small>他叫你：“${esc(fmt(call))}”</small>` : ""}</p></div>`;
+      const nextTh = TIERS.find((x) => x > val);
+      const nextTip = showNum
+        ? (nextTh ? ` · 距「${TIER_NAMES[TIERS.indexOf(nextTh)]}」还差 ${nextTh - val}` : " · 已达深爱")
+        : "";
+      const valHtml = showNum ? `<span class="bond-val">${val} / 100</span>` : "";
+      const ticksHtml = showNum ? `<div class="bond-ticks"><span style="left:0">0</span><span style="left:30%">30</span><span style="left:50%">50 锁线</span><span style="left:80%">80 深爱</span></div>` : "";
+      return `<div class="bond"><div class="bond-top"><b style="color:${c.color}">${esc(c.name)}</b><span class="bond-meter">${esc(c.meter || "好感")} · ${esc(TIER_NAMES[t])}</span>${locked}${valHtml}<span class="bond-hearts">${hearts}</span></div>
+        <div class="bond-bar"><div class="bond-bar-fill" style="width:${pct}%;background:${c.color}"></div><i class="tick" style="left:30%"></i><i class="tick lock" style="left:50%"></i><i class="tick" style="left:60%"></i><i class="tick" style="left:80%"></i></div>${ticksHtml}
+        <p>${esc(fmt((c.tierHints || [])[t] || ""))}${call ? `<br><small>他叫你：“${esc(fmt(call))}”${esc(nextTip)}</small>` : ""}</p></div>`;
     }).join("") + `</div>`;
+  }
+
+  function panelBonds() {
+    openPanel("人物羁绊", bondsHtml() + `<p style="color:var(--paper-dim);font-size:12px;margin:10px 0 0">※ 第三章结尾：最高羁绊 ≥ 50 进入对应个人线；改口称呼需在对应剧情里触发。</p>`);
   }
 
   function panelNotes() {
@@ -611,6 +649,7 @@
     openPanel("菜单", `
       <button class="menu-btn" data-m="save">存档</button>
       <button class="menu-btn" data-m="load">读档</button>
+      <button class="menu-btn" data-m="bondnum">好感数值显示：${showBondNum() ? "开（显示具体数值）" : "关（仅提示升降）"}</button>
       <button class="menu-btn" data-m="title">返回标题</button>
       <details style="margin-top:8px;color:var(--paper-dim)"><summary>调试：当前数值</summary>
         ${stats}<div class="stat-row"><span>理智</span><span>${v.sanity}</span></div>
@@ -620,6 +659,7 @@
         const m = b.dataset.m;
         if (m === "save") panelSaveLoad("save");
         else if (m === "load") panelSaveLoad("load");
+        else if (m === "bondnum") { localStorage.setItem(BOND_NUM_KEY, showBondNum() ? "0" : "1"); panelMenu(); }
         else { closePanel(); backToTitle(); }
       };
     });
@@ -639,6 +679,7 @@
     S = freshState();
     if (player) S.player = player;
     log = [];
+    bondFeed.innerHTML = "";
     el.chars.innerHTML = "";
     setBg("black", true);
     updateHud();
@@ -673,6 +714,7 @@
     el.hud.classList.add("hidden");
     el.choices.innerHTML = "";
     el.chars.innerHTML = "";
+    bondFeed.innerHTML = "";
     el.ending.classList.add("hidden");
     mapEl.classList.add("hidden"); letterEl.classList.add("hidden"); letterEl.onclick = null; blocked = false;
     el.title.classList.remove("hidden");
@@ -694,7 +736,8 @@
     if (!b) return;
     e.stopPropagation();
     const act = b.dataset.act;
-    if (act === "notes") panelNotes();
+    if (act === "bonds") panelBonds();
+    else if (act === "notes") panelNotes();
     else if (act === "log") panelLog();
     else if (act === "menu") panelMenu();
     else if (act === "auto") {

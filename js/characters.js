@@ -33,11 +33,11 @@ const CHARACTERS = {
     images: { default: "assets/char/noel.jpg", awake: "assets/char/noel_awake.jpg" },
     meter: "安心",                         // 他的执念不会变，变的是他信不信你会回来
     calls: [[0, "你"], [30, "第三百一十七号"], [60, "{name}"]],
-    tierHints: ["他歪着头观察你，像在看一个新玩具。", "他会把多出来的手藏起来，怕吓到你。", "他所有的眼睛，都只看着你。", "他相信，你这一次不会走了。"],
+    tierHints: ["他歪着头打量你的脖子和手腕，像在量一块做人偶的材料。", "他开始记住你怕疼，却还是不懂怎么像活人一样喜欢谁。", "他所有的眼睛，都只看着你。", "他相信，你这一次不会走了。"],
     toastUp: "诺艾尔安心了一点",
     toastDown: "诺艾尔的裂缝里，有什么睁开了眼睛",
     // 觉醒度：好感达到 at 后，默认立绘自动换成觉醒形态
-    awaken: { at: 30, expr: "awake" },
+    awaken: { at: 45, expr: "awake" },
   },
 };
 
@@ -79,4 +79,4 @@ const INITIAL_VARS = {
 };
 
 /* 剧本文件，按顺序加载 */
-const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt", "story/chapter3.txt"];
+const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt", "story/chapter3.txt", "story/chapter4.txt"];

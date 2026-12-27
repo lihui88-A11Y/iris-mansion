@@ -48,7 +48,7 @@ const TIER_NAMES = ["疏远", "在意", "心动", "深爱"];
 /* 其他会说话的人（不是可攻略角色）。剧本里"名字：台词"只有登记过的名字才会被当作台词。
  * {name} 代表女主（玩家开局输入的名字）。
  * 想让"???"说话时高亮某个角色，写成 ???@silas：台词 */
-const EXTRA_SPEAKERS = ["{name}", "???", "莉莉安", "门外的声音", "镜子里的我", "女主人"];
+const EXTRA_SPEAKERS = ["{name}", "???", "莉莉安", "门外的声音", "镜子里的我", "女主人", "伊莉丝", "米拉", "审判官"];
 
 const DEFAULT_PLAYER_NAME = "艾琳";
 
@@ -79,4 +79,4 @@ const INITIAL_VARS = {
 };
 
 /* 剧本文件，按顺序加载 */
-const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt", "story/chapter3.txt", "story/chapter4.txt"];
+const STORY_FILES = ["story/prologue.txt", "story/chapter1.txt", "story/chapter2.txt", "story/chapter3.txt", "story/chapter4.txt", "story/chapter5.txt"];

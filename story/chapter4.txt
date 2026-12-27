@@ -5,7 +5,7 @@
 @bg room
 @sfx rain off
 @sfx drone on
-@chapter 第四章 · 我是谁
+@chapter 第四章 · 我是谁|CHAPTER 4
 @set sanity+15
 
 清晨的阳光没有照进古堡。
@@ -488,7 +488,7 @@
 #c4_s_final
 风从碎裂的彩色花窗穿堂而过，吹动他暗沉的黑色大衣。
 西拉斯：{call:silas}，今夜先好好歇息。明晚门开之时，无论前面是什么，我都会牵紧你的手。
-@end chapter4_silas 第四章·西拉斯线 完|第五章《交出真名》制作中
+@jump c5_start
 
 
 #c4_end_cain
@@ -515,7 +515,7 @@
 #c4_c_final
 他把手心温热的大衣领子往你眼前扯高了一寸，嘴角扬起惯常那副痞气却笃定的笑。
 凯恩：行了，{call:cain}，回去睡一觉。明天晚上，咱们把这座破古堡彻底拆干净。
-@end chapter4_cain 第四章·凯恩线 完|第五章《交出真名》制作中
+@jump c5_start
 
 
 #c4_end_noel
@@ -541,4 +541,4 @@
 #c4_n_final
 他将自己冰凉的指节缓慢嵌入你掌心之中，苍白眸子里映着微弱的天光。
 诺艾尔：再陪我熬过明天最后一夜吧，{call:noel}。天亮以后，我只做你一个人的秘密。
-@end chapter4_noel 第四章·诺艾尔线 完|第五章《交出真名》制作中
+@jump c5_start

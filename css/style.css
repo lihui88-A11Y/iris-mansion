@@ -93,16 +93,24 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- 选项 ---------- */
 #choices {
-  position: absolute; left: 8%; right: 8%; top: 28%; z-index: 25;
-  display: flex; flex-direction: column; gap: 12px;
+  position: absolute; left: 7%; right: 7%; top: 10%; bottom: 25%; z-index: 25;
+  display: flex; flex-direction: column; justify-content: center; gap: 11px;
+  overflow-y: auto;
 }
 #choices button {
-  padding: 14px 16px; font-size: 15px; color: var(--paper); letter-spacing: 1px;
-  background: rgba(14,10,12,.88); border: 1px solid rgba(201,164,92,.5); border-radius: 3px;
-  box-shadow: 0 4px 18px rgba(0,0,0,.6); animation: fadeUp .35s ease both;
+  padding: 13px 15px; font-size: 14.5px; line-height: 1.5; color: var(--paper); letter-spacing: .8px;
+  background: rgba(14,10,12,.95); border: 1px solid rgba(201,164,92,.5); border-radius: 3px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.65); animation: fadeUp .35s ease both;
 }
+#choices:has(button:nth-child(4)) { gap: 8px; }
+#choices:has(button:nth-child(4)) button { padding: 10px 12px; font-size: 13px; line-height: 1.45; }
 #choices button:active { background: var(--blood); }
-#choices button.eerie { color: var(--blood-bright); border-color: var(--blood); font-style: italic; }
+#choices button.eerie { color: #ff6b72; border-color: var(--blood-bright); background: rgba(24,8,10,.96); font-style: italic; }
+#choices button.true-choice {
+  color: #f6e2a8; border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(46,32,14,.96), rgba(20,14,12,.96));
+  box-shadow: 0 0 18px rgba(201,164,92,.38), 0 4px 18px rgba(0,0,0,.65);
+}
 @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------- toast ---------- */
@@ -176,6 +184,10 @@ button { font-family: inherit; cursor: pointer; }
 #ending-screen { position: absolute; inset: 0; z-index: 55; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; animation: fadeIn 1.5s; }
 .ending-wrap { text-align: center; padding: 0 28px; }
 .ending-label { font-size: 12px; letter-spacing: 8px; color: var(--blood-bright); }
+#ending-screen.ending-true .ending-label { color: #f6e2a8; text-shadow: 0 0 14px rgba(201,164,92,.8); }
+#ending-screen.ending-he .ending-label { color: var(--gold); }
+#ending-screen.ending-ne .ending-label { color: var(--paper-dim); }
+#ending-screen.ending-be .ending-label { color: var(--blood-bright); }
 #ending-title { font-size: 26px; letter-spacing: 6px; margin: 14px 0; color: var(--paper); }
 #ending-desc { font-size: 14px; color: var(--paper-dim); line-height: 1.8; margin-bottom: 36px; }
 #ending-back:disabled { opacity: 0; }

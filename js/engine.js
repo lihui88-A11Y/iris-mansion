@@ -454,6 +454,7 @@
       const b = document.createElement("button");
       b.textContent = glitchify(fmt(o.text)).replace(/\u0000/g, "");
       if (o.cond && /sanity\s*</.test(o.cond)) b.classList.add("eerie");
+      if (o.cond && /\bc5_true_ready\b/.test(o.cond)) b.classList.add("true-choice");
       b.style.animationDelay = idx * 0.08 + "s";
       b.onclick = (e) => {
         e.stopPropagation();
@@ -546,6 +547,14 @@
     const got = JSON.parse(localStorage.getItem(ENDINGS_KEY) || "{}");
     got[id] = title;
     localStorage.setItem(ENDINGS_KEY, JSON.stringify(got));
+    el.ending.classList.remove("ending-true", "ending-he", "ending-ne", "ending-be");
+    const labelEl = el.ending.querySelector(".ending-label");
+    let label = "END";
+    if (id.startsWith("te_")) { label = "TRUE END"; el.ending.classList.add("ending-true"); }
+    else if (id.startsWith("he_")) { label = "HAPPY END"; el.ending.classList.add("ending-he"); }
+    else if (id.startsWith("ne_")) { label = "NORMAL END · 陌路"; el.ending.classList.add("ending-ne"); }
+    else if (id.startsWith("be_") || id.startsWith("bad_") || id === "no_one") { label = "BAD END"; el.ending.classList.add("ending-be"); }
+    if (labelEl) labelEl.textContent = label;
     $("#ending-title").textContent = fmt(title);
     $("#ending-desc").textContent = fmt(desc);
     el.ending.classList.remove("hidden");
@@ -618,7 +627,7 @@
   }
 
   function panelBonds() {
-    openPanel("人物羁绊", bondsHtml() + `<p style="color:var(--paper-dim);font-size:12px;margin:10px 0 0">※ 第三章结尾：最高羁绊 ≥ 50 进入对应个人线；改口称呼需在对应剧情里触发。</p>`);
+    openPanel("人物羁绊", bondsHtml() + `<p style="color:var(--paper-dim);font-size:12px;margin:10px 0 0">※ 第三章结尾：最高羁绊 ≥ 50 锁个人线；第五章终局：羁绊 ≥ 80（深爱）可达成 HE / 真结局，不足 80 将走向陌路。</p>`);
   }
 
   function panelNotes() {

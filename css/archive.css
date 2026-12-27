@@ -1,0 +1,79 @@
+/* The archive occupies the same portrait stage as the story. */
+#archive {
+  position: fixed; inset: 0; margin: auto; padding: 0; width: min(100vw, 56.25dvh);
+  max-width: none; height: 100dvh; max-height: none; border: 0; color: var(--paper); overflow: hidden;
+  background: linear-gradient(#0b0a0de0, #110d11f5), url(../assets/bg/gallery.jpg) center/cover;
+}
+#archive[open] { display: flex; flex-direction: column; animation: fadeIn .25s both; }
+#archive::backdrop { background: #000; }
+#archive button { color: inherit; background: none; border: 0; }
+.archive-head {
+  position: relative; margin: calc(env(safe-area-inset-top) + 4dvh) 5% 2.6dvh;
+  text-align: center; color: var(--gold);
+}
+.archive-head small, .inscription small { font-size: 10px; letter-spacing: .42em; padding-left: .42em; }
+.archive-head h2 { margin: 6px 0 0; font-size: 26px; font-weight: 500; color: var(--paper); letter-spacing: .32em; padding-left: .32em; }
+.archive-close { position: absolute; right: -5px; top: 0; height: 44px; width: 44px; font-size: 26px; }
+#archive nav { display: flex; margin: 0 5%; border-bottom: 1px solid #c9a45c55; }
+#archive [data-tab] { width: 50%; padding: 12px 0; font-size: clamp(13px, 3.7vw, 16px); color: var(--paper-dim); letter-spacing: .06em; }
+#archive [data-tab] span { font: 12px Georgia, serif; margin-left: 4px; }
+#archive [aria-pressed="true"] { color: #f7d993; background: linear-gradient(transparent, #d9ad5621); box-shadow: 0 1px #e3b765; }
+#archive-shelf {
+  padding: 2.7dvh 5% calc(env(safe-area-inset-bottom) + 14px);
+  display: flex; flex-direction: column; gap: 1.6dvh; overflow-y: auto; overscroll-behavior: contain; flex: 1;
+}
+#archive-shelf > p { font-size: 12px; letter-spacing: 1px; margin: .7em 0; color: var(--paper-dim); text-align: center; }
+#archive .archive-route, #archive .painting {
+  position: relative; border: 1px solid #ac905d63; flex: 1 0 103px; max-height: 19dvh;
+  isolation: isolate; background: #120f12; box-shadow: 0 6px 18px #0006;
+}
+.archive-route::before, .painting::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, transparent, #110f1126 16%, #120f11f5 42%, #110d1080),
+    var(--art) left 18% / 47% auto no-repeat;
+}
+.archive-route { display: flex; flex-direction: column; justify-content: center; gap: .8dvh; padding: 6px 3% 6px 38%; }
+.route-heading { display: flex; align-items: baseline; gap: 6px; color: var(--accent); padding: 0 4%; }
+.route-heading strong { font-weight: 500; font-size: clamp(15px, 4vw, 19px); letter-spacing: 2px; }
+.route-heading span { margin-left: auto; color: var(--paper-dim); font: 12px Georgia, serif; }
+.route-heading small { font-size: 11px; }
+.seals { display: flex; }
+#archive .seals button { padding: 7px 0 0; font-size: 12px; color: var(--paper-dim); flex: 1; min-height: 48px; }
+.seals i { display: block; position: relative; width: 17px; height: 17px; transform: rotate(45deg); margin: 0 auto 8px; border: 1px solid #ab9268a0; }
+.seals i::after { content: ""; position: absolute; inset: 5px; background: #ad977268; }
+#archive .found i { border-color: var(--accent); box-shadow: 0 0 10px #f6c55844; }
+.found i::after { inset: 2px; background: var(--accent); }
+#archive .seals .found { color: var(--accent); }
+#archive .painting { padding: 0 7%; max-height: 26dvh; flex-basis: 125px; text-align: left; }
+.painting::before { background: linear-gradient(90deg,#100d10,#100d10c7 36%,#100d101a 85%), var(--art) 50% 32%/cover; }
+.painting:not(.found)::before { filter: saturate(.55) brightness(.76); }
+.painting small, .painting span { font-size: 12px; color: var(--accent); letter-spacing: 2px; }
+.painting strong { display: block; margin: 9px 0 16px; font-size: 19px; font-weight: 500; letter-spacing: 3px; }
+#archive-detail { position: absolute; inset: 0; z-index: 1; background: #070608; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+#archive-detail:not(.full-art)::before { content: ""; position: absolute; inset: 0; opacity: .4; background: var(--scene) center/cover; }
+#archive-detail img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+#archive .detail-back { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 5%; background: #0d0a0cdb; color: var(--paper); padding: 13px 16px; font-size: 14px; z-index: 2; }
+.inscription {
+  position: relative; width: 86%; padding: 10% 6%; text-align: center; letter-spacing: 1px; background: #0f0b0eea;
+  border: 1px solid #c9a45c88; box-shadow: 0 8px 50px #000; outline: 1px solid #c9a45c38; outline-offset: -7px;
+}
+.inscription small { color: var(--gold); font-size: 12px; letter-spacing: .22em; }
+.inscription h3 { font-weight: normal; font-size: 20px; margin: 1em 0; line-height: 1.6; text-wrap: balance; }
+.inscription p { color: var(--paper-dim); font-size: 15px; line-height: 2; margin: 0; }
+.full-art .inscription {
+  position: absolute; bottom: 0; width: 100%; border: 0; outline: 0; box-shadow: none;
+  padding: 16% 5% calc(5% + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #080608ed 65%);
+}
+.full-art h3 { margin: 8px 0; }
+.full-art p { font-size: 12px; }
+.clear-art .inscription, .clear-art .detail-back:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (max-width: 340px), (max-height: 600px) {
+  .archive-route { padding-left: 33%; }
+  .archive-head { margin-top: calc(16px + env(safe-area-inset-top)); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #archive { width: min(100vw, 560px); }
+  .inscription { padding: 6% 5%; }
+  .full-art .inscription { padding-block: 4% 2%; }
+  #archive .detail-back { top: 6px; left: 2%; }
+}

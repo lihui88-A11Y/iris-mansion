@@ -7,7 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>鸢尾古堡</title>
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="icon" href="assets/iris.svg" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/archive.css?v=6" />
+  <link rel="stylesheet" href="css/touch.css?v=6" />
 </head>
 <body>
   <div id="game">
@@ -54,24 +57,26 @@
       <div class="panel-inner">
         <div class="panel-head">
           <h2 id="panel-title"></h2>
-          <button id="panel-close">✕</button>
+          <button id="panel-close" aria-label="关闭">✕</button>
         </div>
         <div id="panel-body"></div>
       </div>
     </div>
 
     <!-- 标题画面 -->
-    <div id="title-screen">
+    <div id="title-screen" inert>
       <div class="title-wrap">
-        <div class="title-sub">IRIS CASTLE · BLOOD MOON</div>
+        <div class="ornament"><img width="42" height="48" src="assets/iris.svg" alt=""></div>
+        <div class="title-sub">IRIS CASTLE</div>
         <h1>鸢尾古堡</h1>
-        <div class="title-tag">“守则里，有一条是假的。”</div>
+        <div class="title-tag">「 守则里，有一条是假的。 」</div>
         <div class="title-menu">
           <button data-title="new">开始游戏</button>
-          <button data-title="continue" id="btn-continue">继续</button>
+          <button data-title="continue" id="btn-continue" disabled>继续游戏</button>
           <button data-title="load">读取存档</button>
+          <button data-title="archive">回忆长廊</button>
         </div>
-        <div class="title-tip">建议佩戴耳机 · 竖屏游玩</div>
+        <div class="title-tip" role="status">正在打开邀请函…</div>
       </div>
     </div>
 
@@ -81,13 +86,33 @@
         <div class="ending-label">END</div>
         <h2 id="ending-title"></h2>
         <div id="ending-desc"></div>
-        <button id="ending-back">返回标题</button>
+        <div class="ending-actions">
+          <button id="ending-retry">重选上一步</button>
+          <button id="ending-archive">回忆长廊</button>
+          <button id="ending-back">返回标题</button>
+        </div>
       </div>
     </div>
+
+    <dialog id="archive" aria-labelledby="archive-title">
+      <header class="archive-head">
+        <small>IRIS CASTLE</small>
+        <h2 id="archive-title">回忆长廊</h2>
+        <button class="archive-close" aria-label="关闭回忆长廊" autofocus>×</button>
+      </header>
+      <nav aria-label="图鉴分类">
+        <button data-tab="endings">结局图鉴 <span></span></button>
+        <button data-tab="cg">回忆插画 <span></span></button>
+      </nav>
+      <div id="archive-shelf"></div>
+      <div id="archive-detail" class="hidden" tabindex="-1"></div>
+    </dialog>
   </div>
 
-  <script src="js/characters.js?v=5"></script>
+  <script src="js/characters.js?v=6"></script>
   <script src="js/audio.js?v=5"></script>
-  <script src="js/engine.js?v=5"></script>
+  <script src="js/archive.js?v=6"></script>
+  <script src="js/touch.js?v=6"></script>
+  <script src="js/engine.js?v=6"></script>
 </body>
 </html>

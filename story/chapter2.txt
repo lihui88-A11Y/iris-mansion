@@ -260,6 +260,7 @@
 #c2_knock_q
 守则第一条：血月升起后，不要回应任何敲门声。
 可是……那是他的声音啊。
+@timer 12 c2_knock_quiet
 ? 打开门 -> c2_knock_open [sanity-15]
 ? 隔着门问：“下午你给我的东西，是什么？” -> c2_knock_ask
 ? 攥紧下午收到的东西，一声不出 -> c2_knock_quiet [sanity-5]
@@ -364,6 +365,7 @@
 女主人：是谁……来了……
 @sfx heartbeat 4
 @effect redflash
+@timer 10 c2_hide_still
 ? 钻进旁边的衣柜，捂住嘴 -> c2_hide_closet [sanity-10]
 ? 往反方向跑，去钟楼 -> c2_hide_run [sanity-5]
 ? 站着不动，闭上眼睛 -> c2_hide_still [sanity-15]
@@ -652,8 +654,8 @@
 // =================== 诺艾尔 · 人偶工房 ===================
 #c2r_noel
 @effect glitch
-@if noel_thread_ring -> c2r_noel_pull_ring
 @if noel_thread -> c2r_noel_pull_ankle
+@if noel_thread_ring -> c2r_noel_pull_ring
 地板缝里忽然窜出无数根黑线，缠住我的手腕猛地往下一拉——
 @jump c2r_noel_fall
 
@@ -662,7 +664,7 @@
 @jump c2r_noel_fall
 
 #c2r_noel_pull_ankle
-脚踝上的丝线，突然绷紧了。
+无名指上的线戒收紧了。紧接着，脚踝上那根旧线也猛地一绷。
 
 #c2r_noel_fall
 下一秒，地板像水一样裂开，我整个人往下坠——

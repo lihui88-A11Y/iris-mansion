@@ -182,6 +182,7 @@
 门外的声音：{name}，开门呀。是我，莉莉安。
 @effect shake
 是姐姐的声音。三年了，一点都没变。
+@timer 12 door_ignore
 ? 开门 -> door_open [sanity-30]
 ? 捂住耳朵，不回应（守则第一条） -> door_ignore [sanity-5]
 ? 隔着门问：“我小时候，最怕什么？” -> door_ask [sanity-10]

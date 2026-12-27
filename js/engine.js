@@ -16,7 +16,8 @@
   };
 
   const SAVE_KEY = "iris_save_";
-  const ENDINGS_KEY = "iris_endings";
+  const TIMER_KEY = "iris_timed";
+  const timed = () => localStorage.getItem(TIMER_KEY) === "1";
   const BOND_NUM_KEY = "iris_bond_num";
   const showBondNum = () => localStorage.getItem(BOND_NUM_KEY) !== "0";
   const NAME_TO_ID = {};
@@ -29,6 +30,7 @@
   function parseScript(text) {
     const lines = [];
     const labels = {};
+    let timer = null;
     text.split(/\r?\n/).forEach((raw, i) => {
       const s = raw.trim();
       if (!s || s.startsWith("//")) return;
@@ -41,6 +43,12 @@
         const sp = body.search(/\s/);
         const cmd = sp < 0 ? body : body.slice(0, sp);
         const arg = sp < 0 ? "" : body.slice(sp + 1).trim();
+        // Attach metadata without shifting the program counters in older saves.
+        if (cmd === "timer") {
+          const [seconds, target] = arg.split(/\s+/);
+          timer = { ms: Number(seconds) * 1000, target };
+          return;
+        }
         lines.push({ t: "cmd", cmd, arg, src });
         return;
       }
@@ -52,7 +60,8 @@
         const opt = { text: m[1].trim(), target: m[2], effects: m[3] || "", cond: m[4] || "" };
         const last = lines[lines.length - 1];
         if (last && last.t === "choice") last.opts.push(opt);
-        else lines.push({ t: "choice", opts: [opt], src });
+        else lines.push({ t: "choice", opts: [opt], src, timer });
+        timer = null;
         return;
       }
 
@@ -71,12 +80,17 @@
   }
 
   async function loadStory() {
-    let all = "";
-    for (const f of STORY_FILES) {
-      const res = await fetch(f + "?v=" + Date.now());
-      all += (await res.text()) + "\n";
+    const book = document.getElementById("story-bundle");
+    if (book) {
+      script = parseScript(JSON.parse(book.textContent));
+      return;
     }
-    script = parseScript(all);
+    const chapters = await Promise.all(STORY_FILES.map(async f => {
+      const res = await fetch(f + "?v=6");
+      if (!res.ok) throw new Error(f + " HTTP " + res.status);
+      return res.text();
+    }));
+    script = parseScript(chapters.join("\n"));
   }
 
   /* ---------------- 状态 ---------------- */
@@ -89,6 +103,8 @@
   let blocked = false;     // 演出中（等待/章节卡），禁止点击
   let auto = false, skip = false, autoTimer = null;
   let log = [];
+  let lastDecision = null;
+  let sceneTimer, bgTimer;
 
   function freshState() {
     return { pc: 0, vars: { ...INITIAL_VARS }, clues: [], bg: "", chars: {}, amb: {}, flags: {}, player: DEFAULT_PLAYER_NAME };
@@ -169,11 +185,17 @@
 
   /* ---------------- 渲染 ---------------- */
   function setBg(id, instant) {
+    clearTimeout(bgTimer);
     S.bg = id;
+    IrisArchive.collect(id);
     const url = BACKGROUNDS[id] ?? id;
-    if (instant) { el.bg.style.backgroundImage = url ? `url(${url})` : "none"; return; }
+    if (instant) {
+      el.bg.classList.remove("fading");
+      el.bg.style.backgroundImage = url ? `url(${url})` : "none";
+      return;
+    }
     el.bg.classList.add("fading");
-    setTimeout(() => {
+    bgTimer = setTimeout(() => {
       el.bg.style.backgroundImage = url ? `url(${url})` : "none";
       el.bg.classList.remove("fading");
     }, 400);
@@ -282,6 +304,7 @@
     el.name.style.borderColor = c ? c.color : "";
     el.text.classList.toggle("narration", !who);
     renderChars(focus);
+    IrisTouch.render(S.chars, tierOf, fmt);
 
     fullText = glitchify(text);
     const chars = [];
@@ -315,6 +338,7 @@
 
   function scheduleAuto() {
     clearTimeout(autoTimer);
+    if (!el.panel.classList.contains("hidden") || !el.ending.classList.contains("hidden")) return;
     if (skip) autoTimer = setTimeout(advance, 60);
     else if (auto) autoTimer = setTimeout(advance, 1200 + fullText.length * 55);
   }
@@ -327,6 +351,7 @@
   }
 
   function step() {
+    IrisTouch.dismiss();
     while (S.pc < script.lines.length) {
       const line = script.lines[S.pc];
       curPc = S.pc;
@@ -334,7 +359,7 @@
 
       if (line.t === "say") { showText(line.who, line.text, line.focus); return; }
       if (line.t === "choice") {
-        if (S.mapMode) showMap(line.opts, S.mapMode); else showChoices(line.opts);
+        if (S.mapMode) showMap(line.opts, S.mapMode); else showChoices(line.opts, line.timer);
         return;
       }
       if (runCmd(line) === "block") return;
@@ -411,7 +436,7 @@
         if (skip) break;
         blocked = true;
         el.next.classList.remove("show");
-        setTimeout(() => { blocked = false; step(); }, +args[0] || 1000);
+        sceneTimer = setTimeout(() => { blocked = false; step(); }, +args[0] || 1000);
         return "block";
       }
       case "chapter": {
@@ -422,9 +447,9 @@
         blocked = true;
         stopSkip();
         autosave();
-        setTimeout(() => {
+        sceneTimer = setTimeout(() => {
           el.chapter.classList.remove("show");
-          setTimeout(() => { blocked = false; step(); }, 600);
+          sceneTimer = setTimeout(() => { blocked = false; step(); }, 600);
         }, 2600);
         return "block";
       }
@@ -444,14 +469,65 @@
     }
   }
 
-  function showChoices(opts) {
+  let clock = null;
+  function stopClock() {
+    if (!clock) return;
+    cancelAnimationFrame(clock.frame);
+    clock.bar.remove();
+    clock = null;
+  }
+
+  function updateClock() {
+    if (!clock) return;
+    const c = clock;
+    cancelAnimationFrame(c.frame);
+    c.start = null;
+    c.bar.hidden = !timed();
+    if (c.bar.hidden || document.hidden || !el.panel.classList.contains("hidden")) return;
+    const tick = now => {
+      if (c !== clock) return;
+      if (c.start !== null) c.left -= now - c.start;
+      c.start = now;
+      c.bar.querySelector("b").textContent = Math.max(0, Math.ceil(c.left / 1000)) + " 秒";
+      c.bar.style.setProperty("--remaining", Math.max(0, c.left / c.duration));
+      if (c.left <= 0) choose(c.fallback, true);
+      else c.frame = requestAnimationFrame(tick);
+    };
+    c.frame = requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange", updateClock);
+
+  function choose(o, expired = false) {
+    stopClock();
+    lastDecision = capture(curPc);
+    const label = fmt(o.text).split("|")[0];
+    el.choices.replaceChildren();
+    mapEl.classList.add("hidden");
+    S.mapMode = null;
+    log.push({ who: expired ? "时限已到" : "▶", text: label });
+    applyEffects(o.effects);
+    if (jump(o.target)) { autosave(S.pc); step(); }
+  }
+
+  function showChoices(opts, timer) {
     stopSkip();
     clearTimeout(autoTimer);
     el.next.classList.remove("show");
     el.choices.innerHTML = "";
     const shownAt = Date.now();
-    opts.filter((o) => evalCond(o.cond)).forEach((o, idx) => {
+    const shown = opts.filter(o => evalCond(o.cond));
+    const fallback = timer && shown.find(o => o.target === timer.target);
+    if (fallback && timer.ms > 0) {
+      const bar = document.createElement("div");
+      bar.className = "choice-clock";
+      bar.innerHTML = '<span>倒计时结束后选择 ◆</span><b></b>';
+      el.choices.appendChild(bar);
+      clock = { bar, fallback, duration: timer.ms, left: timer.ms };
+      updateClock();
+    }
+    shown.forEach((o, idx) => {
       const b = document.createElement("button");
+      if (o === fallback) b.classList.add("fallback");
       b.textContent = glitchify(fmt(o.text)).replace(/\u0000/g, "");
       if (o.cond && /sanity\s*</.test(o.cond)) b.classList.add("eerie");
       if (o.cond && /\bc5_true_ready\b/.test(o.cond)) b.classList.add("true-choice");
@@ -459,10 +535,7 @@
       b.onclick = (e) => {
         e.stopPropagation();
         if (Date.now() - shownAt < 450) return; // 防止连点推进文字时误选
-        el.choices.innerHTML = "";
-        log.push({ who: "▶", text: fmt(o.text) });
-        applyEffects(o.effects);
-        if (jump(o.target)) { autosave(); step(); }
+        choose(o);
       };
       el.choices.appendChild(b);
     });
@@ -494,11 +567,7 @@
         e.stopPropagation();
         if (Date.now() - shownAt < 450) return;
         const o = shown[+b.dataset.i];
-        mapEl.classList.add("hidden");
-        S.mapMode = null;
-        log.push({ who: "▶", text: fmt(o.text).split("|")[0] });
-        applyEffects(o.effects);
-        if (jump(o.target)) { autosave(); step(); }
+        choose(o);
       };
     });
   }
@@ -530,7 +599,8 @@
   }
 
   function advance() {
-    if (blocked || el.choices.children.length || !mapEl.classList.contains("hidden") || !el.panel.classList.contains("hidden")) return;
+    if (blocked || el.choices.children.length || !mapEl.classList.contains("hidden") || !el.panel.classList.contains("hidden") ||
+        !el.title.classList.contains("hidden") || !el.ending.classList.contains("hidden")) return;
     if (typing) { typingFinish(); return; }
     if (waitingTap) { waitingTap = false; step(); }
   }
@@ -544,9 +614,9 @@
   /* ---------------- 结局 ---------------- */
   function showEnding(id, title, desc) {
     stopSkip(); auto = false; el.btnAuto.classList.remove("active");
-    const got = JSON.parse(localStorage.getItem(ENDINGS_KEY) || "{}");
-    got[id] = title;
-    localStorage.setItem(ENDINGS_KEY, JSON.stringify(got));
+    IrisArchive.remember(id, title);
+    el.hud.classList.add("hidden");
+    el.textbox.classList.add("hidden");
     el.ending.classList.remove("ending-true", "ending-he", "ending-ne", "ending-be");
     const labelEl = el.ending.querySelector(".ending-label");
     let label = "END";
@@ -555,25 +625,64 @@
     else if (id.startsWith("ne_")) { label = "NORMAL END · 陌路"; el.ending.classList.add("ending-ne"); }
     else if (id.startsWith("be_") || id.startsWith("bad_") || id === "no_one") { label = "BAD END"; el.ending.classList.add("ending-be"); }
     if (labelEl) labelEl.textContent = label;
-    $("#ending-title").textContent = fmt(title);
+    const heading = $("#ending-title");
+    heading.textContent = fmt(title);
+    const suffix = heading.textContent.match(/（[^）]+）$/);
+    if (suffix) {
+      heading.textContent = heading.textContent.slice(0, suffix.index);
+      const name = document.createElement("small");
+      name.textContent = suffix[0];
+      heading.appendChild(name);
+    }
     $("#ending-desc").textContent = fmt(desc);
     el.ending.classList.remove("hidden");
     // 防止玩家连点时误触“返回标题”
-    const back = $("#ending-back");
-    back.disabled = true;
-    setTimeout(() => (back.disabled = false), 1800);
+    $("#ending-retry").hidden = !lastDecision;
+    const buttons = el.ending.querySelectorAll("button");
+    buttons.forEach(b => b.disabled = true);
+    sceneTimer = setTimeout(() => buttons.forEach(b => b.disabled = false), 1200);
   }
 
   /* ---------------- 存档 ---------------- */
-  function snapshot() {
-    return JSON.stringify({ ...S, pc: curPc, time: Date.now(), preview: log.length ? log[log.length - 1].text.slice(0, 24) : "" });
+  function capture(pc) {
+    const data = { ...S, pc, version: 2, time: Date.now(), preview: log.at(-1)?.text.slice(0, 24) || "" };
+    if (script.lines[pc]?.t === "choice" && !S.mapMode) {
+      data.prompt = { name: el.name.textContent, text: el.text.textContent };
+    }
+    return structuredClone(data);
   }
-  function autosave() { localStorage.setItem(SAVE_KEY + "auto", snapshot()); }
-  function saveTo(slot) { localStorage.setItem(SAVE_KEY + slot, snapshot()); toast("已存档"); }
+  function saveTo(slot, pc = curPc) {
+    localStorage.setItem(SAVE_KEY + slot, JSON.stringify({ ...capture(pc), lastDecision }));
+    if (slot !== "auto") toast("已存档");
+  }
+  function autosave(pc = curPc) { saveTo("auto", pc); }
   function readSlot(slot) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + slot)); } catch { return null; } }
 
-  function restore(data) {
-    S = { ...freshState(), ...data };
+  function resetPlayback() {
+    stopClock();
+    IrisTouch.dismiss();
+    clearInterval(typing); typing = null;
+    clearTimeout(sceneTimer); clearTimeout(bgTimer); clearTimeout(autoTimer);
+    clearTimeout(toastTimer); el.toast.classList.remove("show");
+    el.chapter.classList.remove("show");
+    el.textbox.classList.add("hidden");
+    el.next.classList.remove("show");
+    stopSkip(); auto = false; el.btnAuto.classList.remove("active");
+    waitingTap = blocked = false;
+    lastDecision = null;
+  }
+
+  function restore(data, slot) {
+    resetPlayback();
+    const { lastDecision: retry, prompt, ...state } = data;
+    S = { ...freshState(), ...state };
+    lastDecision = retry || null;
+    // v1 autosaves already applied the effects, but kept the PC at the choice.
+    const line = script.lines[S.pc];
+    if (slot === "auto" && !S.version && line?.t === "choice") {
+      const matches = line.opts.filter(o => fmt(o.text).split("|")[0].slice(0, 24) === S.preview);
+      if (matches.length === 1) jump(matches[0].target);
+    }
     mapEl.classList.add("hidden"); letterEl.classList.add("hidden"); letterEl.onclick = null;
     bondFeed.innerHTML = "";
     el.chars.innerHTML = "";
@@ -585,17 +694,32 @@
     if (S.amb.drone) SFX.droneOn();
     log = [];
     startPlay();
+    if (prompt) {
+      el.name.textContent = prompt.name;
+      el.text.textContent = prompt.text;
+      el.text.classList.toggle("narration", !prompt.name);
+      el.textbox.classList.remove("hidden");
+    }
     step();
   }
 
   /* ---------------- 面板 ---------------- */
   function openPanel(title, html) {
+    IrisTouch.dismiss();
+    el.hud.inert = el.choices.inert = el.title.inert = mapEl.inert = true;
     el.panelTitle.textContent = title;
     el.panelBody.innerHTML = html;
     el.panel.classList.remove("hidden");
+    el.panelBody.scrollTop = 0;
+    updateClock();
     clearTimeout(autoTimer);
   }
-  function closePanel() { el.panel.classList.add("hidden"); if (waitingTap) scheduleAuto(); }
+  function closePanel() {
+    el.hud.inert = el.choices.inert = el.title.inert = mapEl.inert = false;
+    el.panel.classList.add("hidden");
+    updateClock();
+    if (waitingTap) scheduleAuto();
+  }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -648,7 +772,7 @@
       b.onclick = () => {
         const slot = b.dataset.slot;
         if (mode === "save") { saveTo(slot); panelSaveLoad("save"); }
-        else { const d = readSlot(slot); if (!d) return; closePanel(); restore(d); }
+        else { const d = readSlot(slot); if (!d) return; closePanel(); restore(d, slot); }
       };
     });
   }
@@ -658,6 +782,8 @@
     openPanel("菜单", `
       <button class="menu-btn" data-m="save">存档</button>
       <button class="menu-btn" data-m="load">读档</button>
+      <button class="menu-btn" data-m="archive">回忆长廊</button>
+      <button class="menu-btn" data-m="timed">限时选择 · ${timed() ? "开" : "关"}<small>部分险境倒计时结束后自动选择 ◆ 项</small></button>
       <button class="menu-btn" data-m="bondnum">好感数值显示：${showBondNum() ? "开（显示具体数值）" : "关（仅提示升降）"}</button>
       <button class="menu-btn" data-m="title">返回标题</button>
       <details style="margin-top:8px;color:var(--paper-dim)"><summary>调试：当前数值</summary>
@@ -668,6 +794,8 @@
         const m = b.dataset.m;
         if (m === "save") panelSaveLoad("save");
         else if (m === "load") panelSaveLoad("load");
+        else if (m === "archive") IrisArchive.open(closePanel);
+        else if (m === "timed") { localStorage.setItem(TIMER_KEY, timed() ? "0" : "1"); panelMenu(); }
         else if (m === "bondnum") { localStorage.setItem(BOND_NUM_KEY, showBondNum() ? "0" : "1"); panelMenu(); }
         else { closePanel(); backToTitle(); }
       };
@@ -685,6 +813,7 @@
   }
 
   function newGame(player) {
+    resetPlayback();
     S = freshState();
     if (player) S.player = player;
     log = [];
@@ -715,11 +844,8 @@
   }
 
   function backToTitle() {
-    clearInterval(typing); typing = null;
-    clearTimeout(autoTimer);
+    resetPlayback();
     SFX.stopAll();
-    stopSkip(); auto = false; el.btnAuto.classList.remove("active");
-    el.textbox.classList.add("hidden");
     el.hud.classList.add("hidden");
     el.choices.innerHTML = "";
     el.chars.innerHTML = "";
@@ -732,11 +858,14 @@
 
   /* ---------------- 事件 ---------------- */
   game.addEventListener("click", (e) => {
-    if (e.target.closest("button, #panel, #title-screen, #ending-screen, #map, #letter")) return;
+    if (e.target.closest("button, #panel, #title-screen, #ending-screen, #map, #letter, #archive")) return;
     if (skip) { stopSkip(); return; }
     advance();
   });
   document.addEventListener("keydown", (e) => {
+    if ($("#archive").open) return;
+    if (e.code === "Escape" && !el.panel.classList.contains("hidden")) { closePanel(); return; }
+    if (e.target.closest("button, input, summary, dialog")) return;
     if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); advance(); }
   });
 
@@ -745,16 +874,19 @@
     if (!b) return;
     e.stopPropagation();
     const act = b.dataset.act;
+    IrisTouch.dismiss();
+    if (blocked) return;
     if (act === "bonds") panelBonds();
     else if (act === "notes") panelNotes();
     else if (act === "log") panelLog();
     else if (act === "menu") panelMenu();
     else if (act === "auto") {
       auto = !auto; b.classList.toggle("active", auto);
-      if (auto && waitingTap) scheduleAuto();
+      if (waitingTap) scheduleAuto();
     } else if (act === "skip") {
       skip = !skip; b.classList.toggle("active", skip);
-      if (skip) { if (typing) typingFinish(); else if (waitingTap) scheduleAuto(); }
+      if (skip && typing) typingFinish();
+      else if (waitingTap) scheduleAuto();
     }
   });
   $("#panel-close").onclick = closePanel;
@@ -766,10 +898,15 @@
     SFX.unlock();
     const a = b.dataset.title;
     if (a === "new") askName();
-    else if (a === "continue") { const d = readSlot("auto"); if (d) restore(d); }
+    else if (a === "continue") { const d = readSlot("auto"); if (d) restore(d, "auto"); }
+    else if (a === "archive") IrisArchive.open();
     else if (a === "load") { S = S || freshState(); panelSaveLoad("load"); }
   });
   $("#ending-back").onclick = backToTitle;
+  $("#ending-archive").onclick = () => IrisArchive.open();
+  $("#ending-retry").onclick = () => {
+    if (lastDecision) { restore(lastDecision); autosave(); }
+  };
 
   /* ---------------- 启动 ---------------- */
   // 预加载图片
@@ -777,9 +914,13 @@
     .filter(Boolean).forEach((src) => { const i = new Image(); i.src = src; });
 
   loadStory().then(() => {
+    IrisArchive.init(script.lines, ["auto", 1, 2, 3].map(readSlot));
     $("#btn-continue").disabled = !readSlot("auto");
+    $(".title-tip").textContent = "建议佩戴耳机 · 竖屏游玩";
+    el.title.inert = false;
   }).catch((err) => {
     console.error(err);
+    $(".title-tip").textContent = "邀请函未能送达，请刷新重试";
     alert("剧本加载失败，请通过本地服务器或 GitHub Pages 打开（不能直接双击 html 文件）。");
   });
 

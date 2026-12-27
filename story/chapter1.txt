@@ -489,7 +489,7 @@
 
 #c1_base_end
 @sfx drone off
-@if noel>=35 -> c1_base_end_close
+@if noel>=25 -> c1_base_end_close
 诺艾尔：天要黑了。你该上去了。
 他朝我挥了挥手。手腕转了一个人类做不到的角度，关节“咔哒”轻响了一声。
 @jump c1_after_visit
@@ -843,6 +843,7 @@
 她先眨了眼。
 {name}：（守则第四条：若镜中的你先眨了眼，请向它道歉。）
 镜子里的我，慢慢地笑了起来。我没有笑。
+@timer 12 c1_mirror_stare
 ? 低下头，小声说：“对不起。” -> c1_mirror_sorry [sanity-5]
 ? 不道歉，死死地盯着她 -> c1_mirror_stare [sanity-20]
 ? 抄起烛台，砸碎镜子 -> c1_mirror_smash [sanity-12, cain+3]

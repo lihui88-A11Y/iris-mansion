@@ -39,20 +39,31 @@ button { font-family: inherit; cursor: pointer; }
 
 #chars { position: absolute; inset: 0; pointer-events: none; }
 .sprite {
-  position: absolute; bottom: 21%; width: 78%; aspect-ratio: 3 / 4;
-  background-size: cover; background-position: center top;
-  /* 占位立绘：用遮罩把背景融进场景里 */
-  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 42%, #000 55%, transparent 100%);
-          mask-image: radial-gradient(ellipse 55% 60% at 50% 42%, #000 55%, transparent 100%);
-  transition: opacity .45s ease, transform .45s ease, filter .3s ease, left .45s ease;
-  opacity: 0; transform: translateY(12px);
+  position: absolute; bottom: 4%; height: min(81%, 174vw); aspect-ratio: 1 / 2;
+  background-size: 300% 100%; background-position: 0 0; background-repeat: no-repeat;
+  opacity: 0; transform: translate(-50%, 12px);
+  filter: drop-shadow(0 6px 14px #07040980);
+  -webkit-mask-image: linear-gradient(#000 75%, transparent);
+  mask-image: linear-gradient(#000 75%, transparent);
+  transition: opacity .36s, transform .42s, filter .3s, left .4s, height .4s;
 }
-.sprite.on { opacity: 1; transform: translateY(0); }
-.sprite.dim { filter: brightness(.45) saturate(.6); }
-.sprite.pos-center { left: 11%; }
-.sprite.pos-left   { left: -14%; }
-.sprite.pos-right  { left: 36%; }
-
+.sprite[data-face=tense] { background-position: 50% 0; }
+.sprite:is([data-face=warm], [data-touch-face=warm]) { background-position: 100% 0; }
+.sprite[data-touch-face=tense] { background-position: 50% 0; }
+.sprite[data-face=awake] { aspect-ratio: 2 / 3; background-size: 100% 100%; }
+.sprite.on { opacity: 1; transform: translate(-50%, 0); }
+.sprite.dim { filter: brightness(.64) saturate(.68); }
+.sprite.pos-center { left: 50%; z-index: 1; }
+.sprite.pos-left { left: 26%; }
+.sprite.pos-right { left: 74%; }
+#chars[data-count="2"] .sprite { height: min(76%, 156vw); }
+#chars[data-count="3"] .sprite { height: min(71%, 142vw); }
+#chars[data-count="3"] .pos-left { left: 17%; }
+#chars[data-count="3"] .pos-right { left: 83%; }
+#chars[data-count="3"] .pos-center { bottom: 1%; }
+#chars .sprite.speaking, #chars .sprite[data-touch-face] { z-index: 2; }
+#chars .sprite[data-touch-face] { filter: brightness(1.07); }
+#chars .sprite[data-removing] { z-index: 0; }
 /* ---------- HUD ---------- */
 #hud {
   position: absolute; top: 0; left: 0; right: 0; z-index: 20;
@@ -61,12 +72,12 @@ button { font-family: inherit; cursor: pointer; }
   background: linear-gradient(to bottom, rgba(0,0,0,.7), transparent);
 }
 #sanity { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--paper-dim); flex: none; }
-#sanity .bar { width: 54px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+#sanity .bar { width: clamp(27px, 11vw, 54px); height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
 #sanity-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blood), #c86a50); transition: width .6s ease; }
 #hud-btns { display: flex; gap: 3px; flex-wrap: nowrap; }
 #hud-btns button {
-  background: rgba(20,16,20,.6); color: var(--paper-dim); border: 1px solid rgba(201,164,92,.35);
-  font-size: 11.5px; padding: 4px 5px; border-radius: 3px; white-space: nowrap;
+  background: #100e14a8; color: #dfd0b7; border: 1px solid rgba(201,164,92,.35);
+  font-size: 12px; padding: 7px 5px; border-radius: 3px; white-space: nowrap;
 }
 #hud-btns button.active { color: var(--ink); background: var(--gold); }
 
@@ -75,13 +86,13 @@ button { font-family: inherit; cursor: pointer; }
   position: absolute; left: 3%; right: 3%; z-index: 15;
   bottom: calc(env(safe-area-inset-bottom) + 3%);
   min-height: 20%; padding: 26px 18px 18px;
-  background: linear-gradient(to bottom, rgba(18,13,16,.82), rgba(10,8,10,.94));
-  border: 1px solid rgba(201,164,92,.4); border-radius: 4px;
+  background: linear-gradient(115deg, #21141dee, #0e0a10f5 65%);
+  border: 1px solid #a58859a1; border-radius: 2px; outline: 1px solid #c9a45c30; outline-offset: -5px;
   box-shadow: 0 0 30px rgba(0,0,0,.8), inset 0 0 20px rgba(158,27,34,.12);
 }
 #namebox {
-  position: absolute; top: -14px; left: 14px; padding: 3px 14px;
-  background: var(--ink); border: 1px solid var(--gold); color: var(--gold);
+  position: absolute; top: -16px; left: 15px; padding: 5px 19px;
+  background: linear-gradient(105deg,#21151d,#120d12); border: 1px solid var(--gold); color: var(--gold);
   font-size: 15px; letter-spacing: 2px; min-width: 60px; text-align: center;
 }
 #namebox:empty { display: none; }
@@ -93,10 +104,11 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- 选项 ---------- */
 #choices {
-  position: absolute; left: 7%; right: 7%; top: 10%; bottom: 25%; z-index: 25;
-  display: flex; flex-direction: column; justify-content: center; gap: 11px;
-  overflow-y: auto;
+  position: absolute; left: 7%; right: 7%; top: calc(max(10%, 50px) + env(safe-area-inset-top));
+  bottom: calc(var(--dialog-height, 20%) + max(6%, 24px) + env(safe-area-inset-bottom)); z-index: 19;
+  display: flex; flex-direction: column; gap: 11px; overflow-y: auto; overscroll-behavior: contain;
 }
+#choices > :first-child { margin-top: auto; }
 #choices button {
   padding: 13px 15px; font-size: 14.5px; line-height: 1.5; color: var(--paper); letter-spacing: .8px;
   background: rgba(14,10,12,.95); border: 1px solid rgba(201,164,92,.5); border-radius: 3px;
@@ -211,13 +223,12 @@ button:focus-visible { outline: 2px solid #f3d89b; outline-offset: 2px; }
   background: linear-gradient(90deg,#ce354d,#e8bf79); transform-origin: left; transform: scaleX(var(--remaining, 1));
 }
 .choice-clock:not([hidden]) ~ button.fallback::before { content: "◆ "; color: #f3d89b; }
-#choices { justify-content: safe center; }
 #choices button { flex-shrink: 0; }
 #letter .paper { overflow-y: auto; max-height: 88%; }
 #hud-btns { min-width: 0; }
 @media (max-width: 345px), (max-height: 620px) {
   #sanity .bar { width: 31px; }
-  #hud-btns button { padding: 5px 4px; font-size: 11px; }
+  #hud-btns button { padding: 7px 4px; font-size: 11px; }
   #hud { padding-inline: 5px; }
   .title-wrap { bottom: calc(6% + env(safe-area-inset-bottom)); }
   .title-menu { margin-block: 3.5dvh; }
@@ -231,7 +242,7 @@ button:focus-visible { outline: 2px solid #f3d89b; outline-offset: 2px; }
   .title-menu { display: grid; grid-template-columns: 1fr 1fr; margin: 4dvh auto; gap: 8px; width: 80%; }
   .title-menu button { width: 100%; }
   .ornament { display: none; }
-  .sprite { max-height: 72%; }
+  .sprite { max-height: 78%; }
   #ending-screen .ending-wrap, #map .map-inner { max-height: 94%; overflow-y: auto; }
 }
 
@@ -288,10 +299,10 @@ button:focus-visible { outline: 2px solid #f3d89b; outline-offset: 2px; }
 /* 立绘变形（觉醒） */
 .sprite.morph { animation: morph .9s ease; }
 @keyframes morph {
-  0% { filter: brightness(2) contrast(2) hue-rotate(0); transform: scale(1); }
-  30% { filter: invert(1) contrast(3); transform: scale(1.05) skewX(4deg); }
-  60% { filter: brightness(.3) hue-rotate(180deg); transform: scale(.98) skewX(-3deg); }
-  100% { filter: none; transform: scale(1); }
+  0% { filter: brightness(2) contrast(2) hue-rotate(0); transform: translateX(-50%) scale(1); }
+  30% { filter: invert(1) contrast(3); transform: translateX(-50%) scale(1.05) skewX(4deg); }
+  60% { filter: brightness(.3) hue-rotate(180deg); transform: translateX(-50%) scale(.98) skewX(-3deg); }
+  100% { filter: none; transform: translateX(-50%) scale(1); }
 }
 
 /* ---------- 古堡地图 ---------- */

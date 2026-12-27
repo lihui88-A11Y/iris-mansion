@@ -8,9 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>鸢尾古堡</title>
   <link rel="icon" href="assets/iris.svg" />
-  <link rel="stylesheet" href="css/style.css?v=6" />
-  <link rel="stylesheet" href="css/archive.css?v=6" />
-  <link rel="stylesheet" href="css/touch.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/archive.css?v=7" />
+  <link rel="stylesheet" href="css/touch.css?v=7" />
+  <link rel="stylesheet" href="css/letters.css?v=7" />
+  <link rel="stylesheet" href="css/reader.css?v=7" />
 </head>
 <body>
   <div id="game">
@@ -53,7 +55,7 @@
     <div id="chapter-card"><div class="inner"></div></div>
 
     <!-- 面板（笔记 / 回顾 / 存读档 / 菜单） -->
-    <div id="panel" class="hidden">
+    <div id="panel" class="hidden" role="dialog" aria-labelledby="panel-title">
       <div class="panel-inner">
         <div class="panel-head">
           <h2 id="panel-title"></h2>
@@ -65,6 +67,12 @@
 
     <!-- 标题画面 -->
     <div id="title-screen" inert>
+      <button data-title="settings" class="title-settings" aria-label="游戏设置">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M3 6h4m5 0h9M3 12h11m5 0h2M3 18h2m5 0h11"/>
+          <circle cx="9.5" cy="6" r="2.25"/><circle cx="16.5" cy="12" r="2.25"/><circle cx="7.5" cy="18" r="2.25"/>
+        </svg>设置
+      </button>
       <div class="title-wrap">
         <div class="ornament"><img width="42" height="48" src="assets/iris.svg" alt=""></div>
         <div class="title-sub">IRIS CASTLE</div>
@@ -88,6 +96,7 @@
         <div id="ending-desc"></div>
         <div class="ending-actions">
           <button id="ending-retry">重选上一步</button>
+          <button id="ending-letter" hidden>拆开晨间来信</button>
           <button id="ending-archive">回忆长廊</button>
           <button id="ending-back">返回标题</button>
         </div>
@@ -95,7 +104,9 @@
     </div>
 
     <dialog id="archive" aria-labelledby="archive-title">
+      <audio id="archive-music" preload="none" loop src="assets/audio/first-light.mp3"></audio>
       <header class="archive-head">
+        <button class="music-switch" aria-label="长廊配乐" aria-pressed="true">♫</button>
         <small>IRIS CASTLE</small>
         <h2 id="archive-title">回忆长廊</h2>
         <button class="archive-close" aria-label="关闭回忆长廊" autofocus>×</button>
@@ -103,16 +114,20 @@
       <nav aria-label="图鉴分类">
         <button data-tab="endings">结局图鉴 <span></span></button>
         <button data-tab="cg">回忆插画 <span></span></button>
+        <button data-tab="letters">晨间来信 <span></span></button>
       </nav>
       <div id="archive-shelf"></div>
       <div id="archive-detail" class="hidden" tabindex="-1"></div>
     </dialog>
   </div>
 
-  <script src="js/characters.js?v=6"></script>
-  <script src="js/audio.js?v=5"></script>
-  <script src="js/archive.js?v=6"></script>
-  <script src="js/touch.js?v=6"></script>
-  <script src="js/engine.js?v=6"></script>
+  <script src="js/characters.js?v=7"></script>
+  <script src="js/audio.js?v=7"></script>
+  <script src="js/anchors.js?v=7"></script>
+  <script src="js/reader.js?v=7"></script>
+  <script src="js/letters.js?v=7"></script>
+  <script src="js/archive.js?v=7"></script>
+  <script src="js/touch.js?v=7"></script>
+  <script src="js/engine.js?v=7"></script>
 </body>
 </html>

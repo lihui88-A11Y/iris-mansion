@@ -14,9 +14,16 @@
 .archive-head small, .inscription small { font-size: 10px; letter-spacing: .42em; padding-left: .42em; }
 .archive-head h2 { margin: 6px 0 0; font-size: 26px; font-weight: 500; color: var(--paper); letter-spacing: .32em; padding-left: .32em; }
 .archive-close { position: absolute; right: -5px; top: 0; height: 44px; width: 44px; font-size: 26px; }
+.music-switch { position: absolute; left: -5px; top: 0; width: 44px; height: 44px; font-size: 21px; }
+#archive .music-switch[aria-pressed=true] { background: none; box-shadow: none; }
+#archive .music-switch[aria-pressed=false] { color: #af9e8f; }
+.music-switch[aria-pressed=false]::after {
+  content: ""; position: absolute; width: 24px; height: 2px; left: 10px; top: 22px;
+  background: currentColor; box-shadow: 0 1px 1px #000; transform: rotate(45deg);
+}
 #archive nav { display: flex; margin: 0 5%; border-bottom: 1px solid #c9a45c55; }
-#archive [data-tab] { width: 50%; padding: 12px 0; font-size: clamp(13px, 3.7vw, 16px); color: var(--paper-dim); letter-spacing: .06em; }
-#archive [data-tab] span { font: 12px Georgia, serif; margin-left: 4px; }
+#archive [data-tab] { flex: 1; padding: 8px 0 10px; font-size: clamp(13px, 3.7vw, 16px); color: var(--paper-dim); letter-spacing: .06em; }
+#archive [data-tab] span { display: block; font: 12px Georgia, serif; margin-top: 5px; }
 #archive [aria-pressed="true"] { color: #f7d993; background: linear-gradient(transparent, #d9ad5621); box-shadow: 0 1px #e3b765; }
 #archive-shelf {
   padding: 2.7dvh 5% calc(env(safe-area-inset-bottom) + 14px);

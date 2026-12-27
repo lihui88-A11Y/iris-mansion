@@ -1,155 +1,197 @@
-/* 程序合成音效（暂无音频素材时使用，无需任何文件）
- * 以后有正式音效，可替换为 <audio> 播放。
- */
+/* Procedural sound effects. Audio is optional, including in offline WebViews. */
 const SFX = (() => {
-  let ctx = null;
-  let drone = null;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const active = new Set();
+  let ctx, master, limiter, scene, drone, rain;
+  let volume = 0.65, muted = false;
 
-  function ac() {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+  function syncPlayback() {
+    if (!ctx || ctx.state === "closed") return;
+    // A browser can deny resume until the next user gesture.
+    const task = document.hidden ? ctx.suspend() : ctx.resume();
+    task.catch(() => {});
+  }
+  document.addEventListener("visibilitychange", syncPlayback);
+
+  function unlock() {
+    if (!Audio) return null;
+    if (!ctx) {
+      try {
+        ctx = new Audio();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : volume;
+        limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -10;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 8;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.18;
+        limiter.connect(master).connect(ctx.destination);
+      } catch {
+        ctx?.close().catch(() => {});
+        ctx = master = null;
+        return null;
+      }
+    }
+    syncPlayback();
     return ctx;
   }
 
-  function noiseBuffer(c, dur) {
-    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
+  function updateVolume() {
+    if (master) master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.012);
+  }
+  function setVolume(value) {
+    if (!Number.isFinite(value)) return;
+    volume = Math.min(1, Math.max(0, value));
+    updateVolume();
+  }
+  function setMuted(value) {
+    muted = !!value;
+    updateVolume();
   }
 
-  // 敲门声：三下闷响
+  function ready() {
+    if (!ctx && !unlock()) return false;
+    if (!scene) {
+      scene = ctx.createGain();
+      scene.connect(limiter);
+    }
+    return true;
+  }
+
+  function start(source, time, duration) {
+    source.onended = () => active.delete(source);
+    active.add(source);
+    source.start(time);
+    if (duration) source.stop(time + duration);
+  }
+
+  function noise(seconds) {
+    const src = ctx.createBufferSource();
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    src.buffer = buffer;
+    return src;
+  }
+
+  function pulse(source, t, peak, duration, attack = 0.006) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    source.connect(g).connect(scene);
+    start(source, t, duration);
+  }
+
+  function tone(hz, type = "sine") {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = hz;
+    return osc;
+  }
+
   function knock(times = 3) {
-    const c = ac();
+    if (document.hidden || !ready()) return;
     for (let i = 0; i < times; i++) {
-      const t = c.currentTime + i * 0.42;
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(140, t);
-      o.frequency.exponentialRampToValueAtTime(55, t + 0.12);
-      g.gain.setValueAtTime(0.9, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.connect(g).connect(c.destination);
-      o.start(t); o.stop(t + 0.2);
+      const t = ctx.currentTime + i * 0.42;
+      const osc = tone(140);
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+      pulse(osc, t, 0.56, 0.26);
     }
   }
 
-  // 惊吓音：刺耳的不和谐音
   function stinger() {
-    const c = ac();
-    const t = c.currentTime;
-    [311, 329.6, 466].forEach((f) => {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "sawtooth";
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.linearRampToValueAtTime(f * 0.94, t + 1.2);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
-      o.connect(g).connect(c.destination);
-      o.start(t); o.stop(t + 1.35);
-    });
-    const n = c.createBufferSource();
-    const ng = c.createGain();
-    n.buffer = noiseBuffer(c, 0.4);
-    ng.gain.setValueAtTime(0.25, t);
-    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-    n.connect(ng).connect(c.destination);
-    n.start(t);
+    if (document.hidden || !ready()) return;
+    const t = ctx.currentTime;
+    for (const hz of [311, 329.6, 466]) {
+      const osc = tone(hz, "triangle");
+      osc.frequency.setValueAtTime(hz, t);
+      osc.frequency.linearRampToValueAtTime(hz * 0.94, t + 1.2);
+      pulse(osc, t, 0.068, 1.3, 0.045);
+    }
+    pulse(noise(0.4), t, 0.07, 0.4, 0.016);
   }
 
-  // 心跳
   function heartbeat(beats = 4) {
-    const c = ac();
+    if (document.hidden || !ready()) return;
     for (let i = 0; i < beats; i++) {
-      [0, 0.22].forEach((off, k) => {
-        const t = c.currentTime + i * 0.85 + off;
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.frequency.setValueAtTime(k ? 50 : 60, t);
-        g.gain.setValueAtTime(k ? 0.5 : 0.8, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        o.connect(g).connect(c.destination);
-        o.start(t); o.stop(t + 0.16);
-      });
+      const t = ctx.currentTime + i * 0.85;
+      pulse(tone(65), t, 0.45, 0.23, 0.012);
+      pulse(tone(55), t + 0.22, 0.28, 0.19, 0.012);
     }
   }
 
-  // 钟声
   function bell(times = 1) {
-    const c = ac();
+    if (document.hidden || !ready()) return;
     for (let i = 0; i < times; i++) {
-      const t = c.currentTime + i * 1.1;
-      [220, 440 * 1.01, 660 * 0.99].forEach((f, k) => {
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.25 / (k + 1), t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-        o.connect(g).connect(c.destination);
-        o.start(t); o.stop(t + 2.3);
-      });
+      const t = ctx.currentTime + i * 1.1;
+      [220, 444.4, 653.4].forEach((hz, k) => pulse(tone(hz), t, 0.19 / (k + 1), 2.2));
     }
   }
 
-  // 环境低鸣（持续）
+  function ambient(sources, level, filter) {
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.gain.setTargetAtTime(level, ctx.currentTime, 0.6);
+    g.connect(scene);
+    if (filter) filter.connect(g);
+    for (const src of sources) {
+      src.connect(filter || g);
+      start(src, ctx.currentTime);
+    }
+    return () => {
+      g.gain.setTargetAtTime(0, ctx.currentTime, 0.22);
+      for (const src of sources) src.stop(ctx.currentTime + 1.5);
+    };
+  }
+
   function droneOn() {
-    if (drone) return;
-    const c = ac();
-    const g = c.createGain();
-    g.gain.value = 0;
-    g.gain.linearRampToValueAtTime(0.06, c.currentTime + 3);
-    const oscs = [55, 55.7, 82.4].map((f) => {
-      const o = c.createOscillator();
-      o.type = "triangle";
-      o.frequency.value = f;
-      o.connect(g);
-      o.start();
-      return o;
-    });
-    g.connect(c.destination);
-    drone = { g, oscs };
+    if (drone || !ready()) return;
+    drone = ambient([55, 55.7, 82.4].map(hz => tone(hz, "triangle")), 0.04);
   }
+  function droneOff() { drone?.(); drone = null; }
 
-  function droneOff() {
-    if (!drone) return;
-    const c = ac();
-    const d = drone;
-    drone = null;
-    d.g.gain.linearRampToValueAtTime(0, c.currentTime + 1.5);
-    setTimeout(() => d.oscs.forEach((o) => o.stop()), 1600);
-  }
-
-  // 雨声（持续）
-  let rain = null;
   function rainOn() {
-    if (rain) return;
-    const c = ac();
-    const src = c.createBufferSource();
-    src.buffer = noiseBuffer(c, 2);
+    if (rain || !ready()) return;
+    const src = noise(2);
     src.loop = true;
-    const f = c.createBiquadFilter();
-    f.type = "lowpass";
-    f.frequency.value = 1200;
-    const g = c.createGain();
-    g.gain.value = 0;
-    g.gain.linearRampToValueAtTime(0.08, c.currentTime + 2);
-    src.connect(f).connect(g).connect(c.destination);
-    src.start();
-    rain = { src, g };
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 1200;
+    rain = ambient([src], 0.10, filter);
   }
-  function rainOff() {
-    if (!rain) return;
-    const c = ac();
-    const r = rain;
-    rain = null;
-    r.g.gain.linearRampToValueAtTime(0, c.currentTime + 1.5);
-    setTimeout(() => r.src.stop(), 1600);
+  function rainOff() { rain?.(); rain = null; }
+
+  function stopAll() {
+    if (!scene) return;
+    // Fade the old scene only. Cancel scheduled beats, knocks and fading loops.
+    const t = ctx.currentTime;
+    scene.gain.linearRampToValueAtTime(0, t + 0.02);
+    for (const src of active) src.stop(t + 0.02);
+    active.clear();
+    drone = rain = scene = null;
   }
 
-  function stopAll() { droneOff(); rainOff(); }
+  let galleryGain, pauseTimer;
+  function gallery(on) {
+    const player = document.getElementById("archive-music");
+    if (on && !unlock()) return;
+    if (!ctx) return;
+    clearTimeout(pauseTimer);
+    if (on && !galleryGain) {
+      galleryGain = ctx.createGain();
+      galleryGain.gain.value = 0;
+      ctx.createMediaElementSource(player).connect(galleryGain).connect(limiter);
+    }
+    if (!galleryGain) return;
+    const t = ctx.currentTime;
+    galleryGain.gain.setTargetAtTime(on ? 0.78 : 0, t, 0.06);
+    scene?.gain.setTargetAtTime(on ? 0.2 : 1, t, 0.08);
+    if (on) player.play().catch(() => scene?.gain.setTargetAtTime(1, ctx.currentTime, 0.08));
+    else pauseTimer = setTimeout(() => player.pause(), 320);
+  }
 
-  return { unlock: ac, knock, stinger, heartbeat, bell, droneOn, droneOff, rainOn, rainOff, stopAll };
+  return { unlock, setVolume, setMuted, gallery, knock, stinger, heartbeat, bell, droneOn, droneOff, rainOn, rainOff, stopAll };
 })();

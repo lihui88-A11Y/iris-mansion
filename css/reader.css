@@ -1,0 +1,65 @@
+:root { --reading-size: 16px; }
+:root[data-size="small"] { --reading-size: 14px; }
+:root[data-size="large"] { --reading-size: 20px; }
+.title-settings {
+  position: absolute; top: calc(24px + env(safe-area-inset-top)); right: 6%;
+  display: flex; align-items: center; gap: 6px; padding: 10px 12px; font-size: 13px;
+  letter-spacing: .12em; color: #eed8ad; border: 1px solid #cfaf7059; background: #0c0a10ad;
+}
+.panel-inner { max-height: min(87dvh, calc(100dvh - 34px - env(safe-area-inset-bottom) - env(safe-area-inset-top))); }
+.panel-head { padding-block: 5px; }
+#panel-close { width: 42px; height: 40px; margin-right: -10px; }
+#panel-body { overscroll-behavior: contain; }
+#reader, #reader button { color: var(--paper); font-size: 14px; }
+#reader button {
+  border: 1px solid #aa8b5559; background: #ffffff04; min-height: 40px; padding: 7px;
+  touch-action: manipulation; letter-spacing: .1em;
+}
+#reader button[aria-pressed="true"], #reader button[data-exit] {
+  color: #f9e2af; border-color: var(--gold); background: linear-gradient(115deg,#572030,#36171e);
+}
+.reader-sample {
+  background: linear-gradient(#110c13aa,#100c10d9), url(../assets/bg/library.jpg) center 38% / cover;
+  font-size: var(--reading-size); padding: 12px 10px; text-align: center; letter-spacing: .04em;
+  line-height: 1.7; text-wrap: balance; color: #f6e7cb; margin-bottom: 12px;
+}
+#reader fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+#reader legend, .reader-audio label { color: var(--paper-dim); font-size: 13px; letter-spacing: 1px; }
+#reader legend { margin-bottom: 5px; padding: 0; }
+.reader-row, .reader-actions { display: flex; gap: 5px; }
+.reader-row button, .reader-actions button { flex: 1; }
+.reader-actions { margin-top: 16px; }
+.reader-audio { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.reader-audio input { min-width: 0; flex: 1; margin: 0; height: 34px; accent-color: #d6af6d; }
+.reader-audio output { width: 3em; text-align: center; color: var(--gold); font: 13px Georgia,serif; }
+#reader [data-switch=muted] { width: 55px; }
+#reader [data-switch=reduced] { width: 100%; text-align: left; padding: 10px; }
+#reader [data-switch=reduced]::before { content: "关"; color: var(--paper-dim); float: right; }
+#reader [data-switch=reduced][aria-pressed=true]::before { content: "开"; color: var(--gold); }
+#reader small { font-size: 11px; color: var(--paper-dim); margin-top: 5px; letter-spacing: .04em; display: block; }
+.menu-chapter { color: var(--gold); padding: 5px 0 16px; text-align: center; letter-spacing: .14em; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.menu-btn[data-m=title] { margin: 0; background: none; color: var(--paper-dim); border-color: transparent; }
+#text, .log-line, .clue p { font-size: var(--reading-size); }
+#text { max-height: 33dvh; overflow-y: auto; overscroll-behavior: contain; }
+#game:has(#choices button) #touch-layer { display: none; }
+#game:has(#choices.more-below button) #textbox::after {
+  content: "上滑查看更多选项 ↑"; position: absolute; top: -14px; right: 7px; padding: 5px 8px;
+  color: #f2d4a2; font-size: 12px; background: #1b1016; border: 1px solid #b4894b99; pointer-events: none;
+}
+[data-size=large] #game #choices button { font-size: 17px; padding-block: 11px; }
+[data-size=small] #choices button { font-size: 13px; }
+[data-size=large] .paper, [data-size=large] .morning-sheet article { font-size: 19px; }
+[data-size=small] .paper, [data-size=small] .morning-sheet article { font-size: 15px; }
+#toast { z-index: 75; white-space: normal; width: max-content; max-width: 90%; text-align: center; }
+.reduced #game, .reduced #game * { animation: none !important; transition: none !important; }
+.reduced #fx, .reduced #game.low-sanity #vignette { display: none; }
+.reduced #game.low-sanity #text { text-shadow: none; }
+.reduced #game.low-sanity #bg { filter: brightness(.76) saturate(.8); }
+@media (max-height: 640px) {
+  #reader fieldset { margin-bottom: 8px; }
+  #reader button { min-height: 37px; }
+  .reader-sample { padding: 7px; margin-bottom: 6px; }
+  .reader-actions, .reader-audio { margin-top: 8px; }
+  #text { line-height: 1.6; }
+}

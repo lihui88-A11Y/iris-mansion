@@ -121,8 +121,12 @@ def verify_autosave(page):
     saved = page.evaluate("JSON.parse(localStorage.iris_save_auto)")
     assert saved["vars"]["cain"] == 6
     assert saved["lastDecision"]["vars"]["cain"] == 0
-    for legacy in (False, True):
-        if legacy:
+    for version in (3, 2, 1):
+        if version == 2:
+            saved["version"] = 2
+            saved.pop("anchor")
+            page.evaluate("save => localStorage.iris_save_auto = JSON.stringify(save)", saved)
+        if version == 1:
             saved["pc"] = saved.pop("lastDecision")["pc"]
             del saved["version"]
             page.evaluate("save => localStorage.iris_save_auto = JSON.stringify(save)", saved)
@@ -167,14 +171,19 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
+class GameServer(ThreadingHTTPServer):
+    request_queue_size = 32
+
+
 def main():
     handler = partial(Handler, directory=str(Path(__file__).resolve().parents[1]))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+    with GameServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         with pw.chromium.launch() as browser:
             page = browser.new_page(viewport={"width": 390, "height": 844})
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
+            page.on("requestfailed", lambda req: errors.append((req.url, req.failure)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.wait_for_function("window.__iris?.script.lines.length > 0")
             page.evaluate(SPEED_UP)
@@ -189,7 +198,7 @@ def main():
             verify_autosave(page)
             verify_interactions(page)
             assert not errors, errors
-            print(f"Passed {len(ROUTES)} endings, {len(CG)} CGs, retry, v1/v2 autosaves, touch and timer")
+            print(f"Passed {len(ROUTES)} endings, {len(CG)} CGs, retry, v1/v2/v3 autosaves, touch and timer")
         server.shutdown()
 
 

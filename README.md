@@ -9,6 +9,8 @@
 ## 回忆长廊
 
 - 在标题画面、剧情菜单或结局页进入长廊。点亮的印记可以重读结局，未点亮的印记只给线索。遇见过的三张回忆插画可以放大查看，轻触画面即可隐藏文字。
+- 达成一位男主的 HE 或真结局，就能在「晨间来信」收到他的信。每封信都有两种回法，可以重写，看看他会怎样回应。已经达成过对应结局的玩家可以直接拆信。
+- 长廊右上角的 ♫ 可以开关钢琴与大提琴配乐《晨光》。从标题页「设置」或剧情菜单「阅读与声音」可以调节音量、静音、对话字号、文字出现速度和自动播放间隔。开启「减弱闪烁与晃动」也会关闭低理智时的文字乱码。
 - 手动阅读时，等台词显示完整后点「戳一戳」。同一场景有多人时，趁回应还没消失换个人试试。互动不改变主线或羁绊。
 - 想体验紧张感，可以在游戏菜单打开「限时选择」。遇险时会出现倒计时，时间用完自动选择带 ◆ 的选项。打开菜单、笔记或切到后台时暂停。
 - 结局页的「重选上一步」回到最近一次选择，撤回该选项造成的变化，保留图鉴。继续游戏从自动存档接着读。存档与图鉴仅保存在当前浏览器，离线文件和网页不共享进度。
@@ -26,12 +28,15 @@ python3 -m http.server 8080
 
 ## 自动回归
 
-使用 Python 3.10+ 和 Playwright。在虚拟环境中执行以下命令。脚本会启动临时本地服务器，在独立的 Chromium 会话里用真实选项走完 15 个结局，验证 3 张插画、重选、读档、互动和倒计时。测试会加快剧情演出和点击保护时间。
+使用 Python 3.10+ 和 Playwright。在虚拟环境中执行以下命令。`routes.py` 会启动临时本地服务器，在独立的 Chromium 会话里用真实选项走完 15 个结局，验证 3 张插画、重选、读档、互动和倒计时。测试会加快剧情演出和点击保护时间。`anchors.py` 检查存档定位，`offline.py` 用刚打包的单文件验证断网时的来信、设置与配乐。
 
 ```bash
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/routes.py
+python3 tests/anchors.py
+python3 scripts/standalone.py
+python3 tests/offline.py
 ```
 
 ## 目录结构
@@ -40,13 +45,19 @@ python3 tests/routes.py
 index.html          游戏页面
 css/style.css       画面样式与恐怖特效
 js/characters.js    角色、背景、初始数值配置（新增角色/表情改这里）
-js/audio.js         程序合成音效（敲门、心跳、钟声、雨声等）
+js/audio.js         合成音效、环境音与长廊配乐
 js/engine.js        视觉小说引擎
+js/anchors.js       场景锚点与旧版存档定位
+js/reader.js        阅读与声音设置
+js/letters.js       结局后晨间来信、回信和回应
 js/archive.js       结局图鉴、CG 回看与旧进度补录
 js/touch.js         立绘互动和多人回应
 css/archive.css     长廊与插画样式
 css/touch.css       角色互动样式
+css/reader.css      设置面板和阅读偏好
+css/letters.css     信封与信纸
 story/*.txt         剧本（改剧情只需要改这里）
+assets/audio/       长廊配乐
 assets/bg/          背景图
 assets/char/        角色立绘
 assets/cg/          回忆 CG（用 @bg 切换，名称见 BACKGROUNDS）
@@ -78,6 +89,7 @@ assets/cg/          回忆 CG（用 @bg 切换，名称见 BACKGROUNDS）
 |---|---|
 | `@bg gate` | 切换背景（名称在 `characters.js` 的 BACKGROUNDS 中配置） |
 | `@show silas [表情] [left/center/right]` | 显示立绘 |
+| `@face silas warm` | 在下一句台词或旁白切换已出场角色的表情。可用 `default`、`tense`、`warm`，多人可连写多行。诺艾尔觉醒后优先显示觉醒立绘，真结局用 `@face noel warm healed` 恢复普通形态。 |
 | `@hide silas` / `@hide all` | 隐藏立绘 |
 | `@set silas+5 sanity-10` | 修改数值 |
 | `@jump 标签` | 跳转 |
@@ -121,7 +133,8 @@ assets/cg/          回忆 CG（用 @bg 切换，名称见 BACKGROUNDS）
 ## 路线图
 
 - [x] 引擎与序章 Demo（占位美术）
-- [ ] 正式立绘（全身 + 差分表情，透明背景）
+- [x] 三位男主透明立绘（至大腿）、诺艾尔觉醒立绘
+- [ ] 补齐全身立绘并适配远景
 - [x] 第一章《古堡守则》v2（`story/chapter1.txt`：早上的信、地图约会两次、深夜敲门、姐姐的房间、救援门槛、章末整理）
 - [x] 首张回忆 CG：西拉斯（暗黑水彩风）
 - [x] 第二章《里古堡》v2（`story/chapter2.txt`：画廊、地图约会拿道具、深夜敲门、里古堡躲藏、个人线、第一次改口、假姐姐、钟楼、“它是谁”推理）
@@ -130,6 +143,9 @@ assets/cg/          回忆 CG（用 @bg 切换，名称见 BACKGROUNDS）
 - [x] 第四章《我是谁》（`story/chapter4.txt`：三大男主个人线晨间/书房核心冲突、伊莉丝绝笔、钟楼揭示真名陷阱、第六夜镜中女主人对决、好感增减重平衡与独立可视化）
 - [x] 第五章《交出真名》（`story/chapter5.txt`：第八条守则、三线白昼收束、破钟救出莉莉安、门前对峙与真结局共情判定、三大个人线共 12 个 HE / BE / 陌路 / 真结局）
 - [x] 互动第二批：戳一戳、多人吃醋回应、四处可选的限时选择
-- [ ] 角色表情差分与剧情表情切换
-- [ ] 正式音乐音效
+- [x] 每位男主三种表情，随剧情与互动切换
+- [x] 长廊配乐《晨光》、音量与静音控制、阅读偏好
+- [ ] 主线场景配乐
 - [x] 回忆长廊：15 个结局、3 张 CG、未解锁线索和结局重选
+- [x] 晨间来信：三封信、六个回信分支
+- [x] v3 存档按场景定位，保留对当前剧本 v1、v2 存档的支持

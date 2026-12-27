@@ -6,6 +6,17 @@ const IrisArchive = (() => {
   const shelf = document.getElementById("archive-shelf");
   const detail = document.getElementById("archive-detail");
   const close = dialog.querySelector(".archive-close");
+  const music = dialog.querySelector(".music-switch");
+  let enabled = true;
+  try { enabled = localStorage.getItem("iris_music") !== "0"; } catch { /* Session only. */ }
+  music.setAttribute("aria-pressed", enabled);
+  music.onclick = () => {
+    enabled = !enabled;
+    music.setAttribute("aria-pressed", enabled);
+    try { localStorage.setItem("iris_music", enabled ? "1" : "0"); } catch { /* Session only. */ }
+    SFX.gallery(enabled);
+  };
+  dialog.addEventListener("close", () => SFX.gallery(false));
   const endings = new Map();
   const common = ["bad_eighth", "bad_ninth", "no_one"];
   const kinds = { he: "HE", be: "BE", ne: "陌路", te: "真结局" };
@@ -71,10 +82,16 @@ const IrisArchive = (() => {
     const count = (ids, data) => ids.filter(id => data[id]).length + " / " + ids.length;
     for (const btn of dialog.querySelectorAll("[data-tab]")) {
       btn.setAttribute("aria-pressed", btn.dataset.tab === which);
-      btn.querySelector("span").textContent = btn.dataset.tab === "cg"
-        ? count(Object.keys(paintings), album) : count([...endings.keys()], seen);
+      btn.querySelector("span").textContent = {
+        cg: count(Object.keys(paintings), album),
+        endings: count([...endings.keys()], seen),
+        letters: IrisLetters.count() + " / 3",
+      }[btn.dataset.tab];
     }
-    if (which === "endings") {
+    shelf.dataset.page = which;
+    if (which === "letters") {
+      IrisLetters.render(shelf);
+    } else if (which === "endings") {
       const groups = [...Object.keys(CHARACTERS), "common"];
       shelf.innerHTML = groups.map((lead, i) => {
         const c = CHARACTERS[lead];
@@ -123,14 +140,14 @@ const IrisArchive = (() => {
       detail.style.setProperty("--scene", `url("${artUrl(BACKGROUNDS[art?.bg || "gallery"])}")`);
     }
     detail.classList.remove("hidden");
-    shelf.inert = dialog.querySelector("nav").inert = close.inert = true;
+    shelf.inert = dialog.querySelector("nav").inert = dialog.querySelector("header").inert = true;
     detail.querySelector("button").focus();
   }
 
   function back() {
     detail.className = "hidden";
     detail.replaceChildren();
-    shelf.inert = dialog.querySelector("nav").inert = close.inert = false;
+    shelf.inert = dialog.querySelector("nav").inert = dialog.querySelector("header").inert = false;
     opener?.focus({preventScroll: true});
   }
 
@@ -142,17 +159,24 @@ const IrisArchive = (() => {
     else if (btn?.classList.contains("detail-back")) back();
     else if (detail.classList.contains("full-art")) detail.classList.toggle("clear-art");
   });
-  dialog.addEventListener("cancel", e => {
+  function dismissDetail(e) {
     if (!detail.classList.contains("hidden")) { e.preventDefault(); back(); }
+    else if (shelf.dataset.page === "letters" && IrisLetters.back()) e.preventDefault();
+  }
+  dialog.addEventListener("cancel", dismissDetail);
+  dialog.addEventListener("keydown", e => {
+    if (e.key === "Escape") dismissDetail(e);
   });
 
   return {
     init, collect,
     remember(id, title) { record("iris_endings", id, title); },
-    open(onClose) {
-      render("endings");
+    open(onClose, letter) {
+      render(letter ? "letters" : "endings");
       if (onClose) dialog.addEventListener("close", onClose, { once: true });
       dialog.showModal();
+      if (enabled) SFX.gallery(true);
+      if (letter) shelf.querySelector(`[data-letter="${letter}"]`)?.click();
     },
   };
 })();

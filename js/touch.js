@@ -45,6 +45,7 @@ const IrisTouch = (() => {
   function dismiss() {
     clearTimeout(timer);
     last = null;
+    document.querySelectorAll(".sprite[data-touch-face]").forEach(n => delete n.dataset.touchFace);
     message.textContent = "";
   }
 
@@ -73,6 +74,11 @@ const IrisTouch = (() => {
         event.stopPropagation();
         clearTimeout(timer);
         const line = rivals[id][last] || lines[index++ % lines.length];
+        document.querySelectorAll(".sprite[data-touch-face]").forEach(n => delete n.dataset.touchFace);
+        if (sprite && sprite.dataset.face !== "awake") {
+          const jealous = Boolean(rivals[id][last]);
+          sprite.dataset.touchFace = jealous || (id === "noel" && tier < 2) ? "tense" : "warm";
+        }
         message.style.setProperty("--accent", c.color);
         message.textContent = (cast.length > 1 ? c.name + "：" : "") + fmt(line);
         last = id;

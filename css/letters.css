@@ -1,0 +1,63 @@
+/* Wax and stationery for the three morning letters. */
+.morning-silas { --sheet: #efdfbc; --ink: #412c18; --stamp: #893022; --edge: #a57e48; }
+.morning-cain { --sheet: #d9cfbd; --ink: #31281f; --stamp: #53483e; --edge: #937353; }
+.morning-noel { --sheet: #e5e7e8; --ink: #252a40; --stamp: #48577d; --edge: #7c839a; }
+
+#archive .morning-envelope, .morning-sheet article {
+  position: relative; color: var(--ink); background-color: var(--sheet);
+  background-image: radial-gradient(ellipse at 50% 34%, #fff3, transparent 70%),
+    repeating-linear-gradient(18deg, #60170005 0 1px, transparent 1px 3px),
+    linear-gradient(100deg, #71380019, transparent 26% 78%, #71380019);
+  border: 1px solid var(--edge); outline: 1px solid var(--edge); outline-offset: -7px;
+  box-shadow: 0 7px 24px #0008, inset 0 0 19px #42230720;
+}
+#archive .morning-envelope {
+  display: flex; gap: 6%; align-items: center; flex: 1 0 108px; max-height: 24dvh;
+  text-align: left; padding: 5% 7%; isolation: isolate;
+}
+.morning-envelope::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(145deg, #492e1719 23%, transparent 23.5%),
+    linear-gradient(325deg, #492e1712 13%, transparent 13.5%);
+}
+#archive .morning-envelope:disabled {
+  background-color: #241d1d; color: var(--paper-dim); border-color: #88623f80;
+  outline-color: #b0956b38; cursor: default;
+}
+#archive .morning-envelope:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.morning-seal {
+  display: grid; place-items: center; flex: none; width: clamp(46px, 14vw, 62px); aspect-ratio: 1;
+  font: italic 26px Georgia, serif; color: #ffe3ad; text-shadow: 1px 2px #12060a80;
+  border-radius: 48% 55% 53% 46%; border: 2px solid var(--stamp);
+  outline: 1px solid #efcc8e99; outline-offset: -6px; transform: rotate(-11deg);
+  background: linear-gradient(145deg, #ffeed935, transparent 45%, #0006), var(--stamp);
+  box-shadow: inset 0 1px 4px #f4d8a165, 1px 3px 5px #29130866;
+}
+.morning-envelope:disabled .morning-seal { opacity: .8; }
+.morning-envelope small { font-size: 12px; letter-spacing: 1px; }
+.morning-envelope strong { display: block; font-size: clamp(16px, 4.5vw, 20px); letter-spacing: 1px; margin-top: 10px; font-weight: 500; }
+
+.morning-sheet { flex: none; }
+#archive [data-letter-back] { display: block; margin: -8px 0 4px; color: var(--gold); font-size: 14px; padding: 12px 4px; }
+.morning-sheet article { padding: 7% 8%; font: 16px/1.78 "Kaiti SC", "STKaiti", "KaiTi", var(--font-serif); }
+.morning-sheet h3 { font-size: 18px; letter-spacing: 2px; font-weight: 500; margin: 0; text-align: center; }
+.morning-sheet h3::after { content: ""; display: block; width: 30%; height: 1px; background: var(--edge); margin: 10px auto; }
+.morning-sheet p { margin: .6em 0; }
+.morning-sheet footer { text-align: right; }
+.morning-noel article { outline-style: dashed; }
+.morning-cain article { background-image: linear-gradient(15deg, transparent 49.5%, #572c1421 50%, #fff4 50.5%, transparent 51%); }
+.morning-silas article { outline: 3px double var(--edge); }
+.morning-post { text-align: center; padding-bottom: 4px; }
+.morning-post h4 { color: var(--gold); margin: 18px 0 12px; font-size: 14px; font-weight: 400; letter-spacing: 3px; }
+#archive .morning-post button {
+  display: block; width: 100%; margin-top: 10px; min-height: 44px; padding: 10px;
+  font-size: 15px; line-height: 1.55; background: #20171bdb; border: 1px solid #b59864aa;
+}
+#archive .morning-post button:active { background: #572331; }
+.morning-echo q { color: var(--paper-dim); font-size: 14px; }
+.morning-echo p { text-align: left; white-space: pre-line; font-size: 15px; line-height: 1.8; margin-block: 14px; }
+.morning-actions { display: flex; gap: 10px; }
+#archive [data-letter-again] { color: var(--gold); letter-spacing: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .morning-sheet article, .morning-echo { animation: fadeUp .3s ease both; }
+}

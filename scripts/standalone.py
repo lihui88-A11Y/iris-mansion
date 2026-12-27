@@ -11,7 +11,7 @@ OUTPUT = ROOT / "dist" / "iris-mansion.html"
 
 
 def data_uri(path):
-    mime = "image/svg+xml" if path.endswith(".svg") else "image/jpeg"
+    mime = {".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg"}[Path(path).suffix]
     data = base64.b64encode((ROOT / path).read_bytes()).decode("ascii")
     return f"data:{mime};base64,{data}"
 
@@ -28,10 +28,10 @@ def script(match):
     book = ""
     if name == "js/characters.js":
         # Keep image references small in sprite attributes and the gallery.
-        code = re.sub(r'"(assets/[^"]+\.jpg)"', lambda m: f'picture("{data_uri(m[1])}")', code)
+        code = re.sub(r'"(assets/[^"]+\.(?:jpg|webp))"', lambda m: f'picture("{data_uri(m[1])}")', code)
         code = """function picture(uri) {
   const bytes = Uint8Array.from(atob(uri.split(",")[1]), ch => ch.charCodeAt(0));
-  return URL.createObjectURL(new Blob([bytes], {type:"image/jpeg"}));
+  return URL.createObjectURL(new Blob([bytes], {type:uri.slice(5, uri.indexOf(";"))}));
 }
 """ + code
         paths = re.findall(r'"(story/[^"]+\.txt)"', code)
@@ -46,6 +46,7 @@ def script(match):
 def main():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     html = html.replace("assets/iris.svg", data_uri("assets/iris.svg"))
+    html = re.sub(r'assets/audio/[\w-]+\.mp3', lambda m: data_uri(m[0]), html)
     html = re.sub(r'<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?" />', style, html)
     html = re.sub(r'<script src="([^"?]+)(?:\?[^"]*)?"></script>', script, html)
     OUTPUT.parent.mkdir(exist_ok=True)

@@ -11,7 +11,10 @@ const SFX = (() => {
     const task = document.hidden ? ctx.suspend() : ctx.resume();
     task.catch(() => {});
   }
-  document.addEventListener("visibilitychange", syncPlayback);
+  document.addEventListener("visibilitychange", () => {
+    syncPlayback();
+    syncMusic();
+  });
 
   function unlock() {
     if (!Audio) return null;
@@ -39,6 +42,7 @@ const SFX = (() => {
 
   function updateVolume() {
     if (master) master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.012);
+    syncMusic();
   }
   function setVolume(value) {
     if (!Number.isFinite(value)) return;
@@ -54,6 +58,7 @@ const SFX = (() => {
     if (!ctx && !unlock()) return false;
     if (!scene) {
       scene = ctx.createGain();
+      scene.gain.value = browsing ? 0.2 : 1;
       scene.connect(limiter);
     }
     return true;
@@ -147,6 +152,16 @@ const SFX = (() => {
     };
   }
 
+  // One escapement tick or the two curtains of a mechanical shutter.
+  function mechanicalClick(shutter = false) {
+    if (document.hidden || !ready()) return;
+    const t = ctx.currentTime;
+    for (const offset of shutter ? [0, 0.085] : [0]) {
+      pulse(noise(0.08), t + offset, shutter ? 0.16 : 0.06, 0.07, 0.002);
+      pulse(tone(shutter ? 265 : 1510), t + offset, 0.045, 0.048, 0.001);
+    }
+  }
+
   function droneOn() {
     if (drone || !ready()) return;
     drone = ambient([55, 55.7, 82.4].map(hz => tone(hz, "triangle")), 0.04);
@@ -174,24 +189,83 @@ const SFX = (() => {
     drone = rain = scene = null;
   }
 
-  let galleryGain, pauseTimer;
-  function gallery(on) {
-    const player = document.getElementById("archive-music");
-    if (on && !unlock()) return;
-    if (!ctx) return;
-    clearTimeout(pauseTimer);
-    if (on && !galleryGain) {
-      galleryGain = ctx.createGain();
-      galleryGain.gain.value = 0;
-      ctx.createMediaElementSource(player).connect(galleryGain).connect(limiter);
-    }
-    if (!galleryGain) return;
-    const t = ctx.currentTime;
-    galleryGain.gain.setTargetAtTime(on ? 0.78 : 0, t, 0.06);
-    scene?.gain.setTargetAtTime(on ? 0.2 : 1, t, 0.08);
-    if (on) player.play().catch(() => scene?.gain.setTargetAtTime(1, ctx.currentTime, 0.08));
-    else pauseTimer = setTimeout(() => player.pause(), 320);
+  // Keep music separate from disposable effects so loading a save in the same
+  // location does not restart its score. Each media element has one source.
+  const tracks = new Map();
+  const levels = { castle: 0.52, moon: 0.69, archive: 0.78 };
+  let requested = null, enabled = true, browsing = false, galleryOn = false;
+
+  function getTrack(name) {
+    if (tracks.has(name)) return tracks.get(name);
+    const player = document.getElementById(name + "-music");
+    if (!player || !unlock()) return null;
+    try {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      ctx.createMediaElementSource(player).connect(gain).connect(limiter);
+      const track = { player, gain: gain.gain, timer: null };
+      tracks.set(name, track);
+      return track;
+    } catch { return null; }
   }
 
-  return { unlock, setVolume, setMuted, gallery, knock, stinger, heartbeat, bell, droneOn, droneOff, rainOn, rainOff, stopAll };
+  function syncMusic() {
+    const silent = document.hidden || muted || !volume;
+    const name = browsing ? galleryOn && "archive" : enabled && requested;
+    const next = !silent && name ? getTrack(name) : null;
+    for (const track of tracks.values()) {
+      if (track === next || (!track.timer && track.player.paused)) continue;
+      if (silent) {
+        // Media elements have their own clock, even with a suspended context.
+        clearTimeout(track.timer);
+        track.timer = null;
+        track.gain.setValueAtTime(0, ctx.currentTime);
+        track.player.pause();
+      } else if (!track.timer) {
+        track.gain.setTargetAtTime(0, ctx.currentTime, 0.055);
+        track.timer = setTimeout(() => {
+          track.timer = null;
+          track.player.pause();
+        }, 340);
+      }
+    }
+    if (!next || (!next.timer && !next.player.paused)) return;
+    clearTimeout(next.timer);
+    next.timer = null;
+    next.gain.setTargetAtTime(levels[name], ctx.currentTime, 0.09);
+    if (next.player.paused) next.player.play().catch(error => {
+      if (error.name === "NotAllowedError") {
+        document.addEventListener("click", retryMusic, true);
+        document.addEventListener("keydown", retryMusic, true);
+      }
+    });
+  }
+
+  // A scene can first request playback from a timer. Retry denied playback
+  // within a fresh gesture, using only the currently requested track.
+  function retryMusic() {
+    document.removeEventListener("click", retryMusic, true);
+    document.removeEventListener("keydown", retryMusic, true);
+    if (ctx?.state === "suspended") syncPlayback();
+    syncMusic();
+  }
+
+  function score(name) {
+    requested = name === "castle" || name === "moon" ? name : null;
+    syncMusic();
+  }
+
+  function setScoreEnabled(value) {
+    enabled = !!value;
+    syncMusic();
+  }
+
+  function gallery(on) {
+    browsing = document.getElementById("archive").open;
+    galleryOn = on;
+    scene?.gain.setTargetAtTime(browsing ? 0.2 : 1, ctx.currentTime, 0.08);
+    syncMusic();
+  }
+
+  return { unlock, setVolume, setMuted, score, setScoreEnabled, gallery, mechanicalClick, knock, stinger, heartbeat, bell, droneOn, droneOff, rainOn, rainOff, stopAll };
 })();

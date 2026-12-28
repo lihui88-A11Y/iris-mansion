@@ -8,14 +8,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>鸢尾古堡</title>
   <link rel="icon" href="assets/iris.svg" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
-  <link rel="stylesheet" href="css/archive.css?v=7" />
-  <link rel="stylesheet" href="css/touch.css?v=7" />
-  <link rel="stylesheet" href="css/letters.css?v=7" />
-  <link rel="stylesheet" href="css/reader.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/archive.css?v=8" />
+  <link rel="stylesheet" href="css/touch.css?v=8" />
+  <link rel="stylesheet" href="css/letters.css?v=8" />
+  <link rel="stylesheet" href="css/reader.css?v=8" />
+  <link rel="stylesheet" href="css/moon.css?v=8" />
 </head>
 <body>
   <div id="game">
+    <audio id="castle-music" preload="none" loop src="assets/audio/castle.mp3"></audio>
+    <audio id="moon-music" preload="none" loop src="assets/audio/moon.mp3"></audio>
     <!-- 舞台层 -->
     <div id="bg"></div>
     <div id="chars"></div>
@@ -67,6 +70,11 @@
 
     <!-- 标题画面 -->
     <div id="title-screen" inert>
+      <button data-title="moon" class="title-settings moon-invite">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 16a10 10 0 0 1-11-13 10 10 0 1 0 11 13M17 1l1.3 5.7L23 8l-4.7 1.3L17 15l-1.3-5.7L11 8l4.7-1.3Z"/>
+        </svg>月下之约
+      </button>
       <button data-title="settings" class="title-settings" aria-label="游戏设置">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <path d="M3 6h4m5 0h9M3 12h11m5 0h2M3 18h2m5 0h11"/>
@@ -103,6 +111,7 @@
       </div>
     </div>
 
+    <dialog id="moon" aria-label="月下之约"></dialog>
     <dialog id="archive" aria-labelledby="archive-title">
       <audio id="archive-music" preload="none" loop src="assets/audio/first-light.mp3"></audio>
       <header class="archive-head">
@@ -121,13 +130,15 @@
     </dialog>
   </div>
 
-  <script src="js/characters.js?v=7"></script>
-  <script src="js/audio.js?v=7"></script>
-  <script src="js/anchors.js?v=7"></script>
-  <script src="js/reader.js?v=7"></script>
-  <script src="js/letters.js?v=7"></script>
-  <script src="js/archive.js?v=7"></script>
-  <script src="js/touch.js?v=7"></script>
-  <script src="js/engine.js?v=7"></script>
+  <script src="js/characters.js?v=8"></script>
+  <script src="js/audio.js?v=8"></script>
+  <script src="js/anchors.js?v=8"></script>
+  <script src="js/reader.js?v=8"></script>
+  <script src="js/letters.js?v=8"></script>
+  <script src="js/archive.js?v=8"></script>
+  <script src="js/touch.js?v=8"></script>
+  <script src="js/moon-story.js?v=8"></script>
+  <script src="js/moon.js?v=8"></script>
+  <script src="js/engine.js?v=8"></script>
 </body>
 </html>

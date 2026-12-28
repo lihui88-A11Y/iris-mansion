@@ -16,7 +16,7 @@ const IrisArchive = (() => {
     try { localStorage.setItem("iris_music", enabled ? "1" : "0"); } catch { /* Session only. */ }
     SFX.gallery(enabled);
   };
-  dialog.addEventListener("close", () => SFX.gallery(false));
+  dialog.addEventListener("close", () => { if (!dialog.open) SFX.gallery(false); });
   const endings = new Map();
   const common = ["bad_eighth", "bad_ninth", "no_one"];
   const kinds = { he: "HE", be: "BE", ne: "陌路", te: "真结局" };
@@ -175,7 +175,7 @@ const IrisArchive = (() => {
       render(letter ? "letters" : "endings");
       if (onClose) dialog.addEventListener("close", onClose, { once: true });
       dialog.showModal();
-      if (enabled) SFX.gallery(true);
+      SFX.gallery(enabled);
       if (letter) shelf.querySelector(`[data-letter="${letter}"]`)?.click();
     },
   };

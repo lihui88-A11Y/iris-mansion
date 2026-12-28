@@ -33,9 +33,10 @@
 .reader-audio input { min-width: 0; flex: 1; margin: 0; height: 34px; accent-color: #d6af6d; }
 .reader-audio output { width: 3em; text-align: center; color: var(--gold); font: 13px Georgia,serif; }
 #reader [data-switch=muted] { width: 55px; }
-#reader [data-switch=reduced] { width: 100%; text-align: left; padding: 10px; }
-#reader [data-switch=reduced]::before { content: "关"; color: var(--paper-dim); float: right; }
-#reader [data-switch=reduced][aria-pressed=true]::before { content: "开"; color: var(--gold); }
+#reader > [data-switch] { width: 100%; text-align: left; padding: 10px; }
+#reader > [data-switch] + [data-switch] { margin-top: 8px; }
+#reader > [data-switch]::before { content: "关"; color: var(--paper-dim); float: right; }
+#reader > [data-switch][aria-pressed=true]::before { content: "开"; color: var(--gold); }
 #reader small { font-size: 11px; color: var(--paper-dim); margin-top: 5px; letter-spacing: .04em; display: block; }
 .menu-chapter { color: var(--gold); padding: 5px 0 16px; text-align: center; letter-spacing: .14em; }
 .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }

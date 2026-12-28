@@ -96,6 +96,34 @@ def verify_archive(page, titles):
     page.locator(".archive-close").click()
 
 
+def verify_scenes(page):
+    # Decode each lazy background before the accelerated route changes scenes
+    # faster than Chromium can finish its first network request.
+    page.evaluate("""async () => {
+        for (const path of Object.values(BACKGROUNDS).filter(Boolean)) {
+            const image = new Image();
+            image.src = path;
+            await image.decode();
+        }
+    }""")
+    page.locator('[data-title="new"]').click()
+    page.locator("#name-ok").click()
+    page.wait_for_function("document.querySelector('#castle-music').currentTime > 0")
+    page.locator("[data-act=menu]").click()
+    page.locator("[data-m=archive]").click()
+    page.wait_for_function("""() => document.querySelector('#archive-music').currentTime > 0 &&
+        document.querySelector('#castle-music').paused""")
+    page.locator(".music-switch").click()
+    page.wait_for_function("document.querySelector('#archive-music').paused")
+    assert page.locator("#castle-music").evaluate("player => player.paused")
+    page.locator(".archive-close").click()
+    page.wait_for_function("!document.querySelector('#castle-music').paused")
+    page.locator("[data-act=menu]").click()
+    page.locator("[data-m=title]").click()
+    page.wait_for_function("document.querySelector('#castle-music').paused")
+    print("Decoded all backgrounds and verified main, archive and title music transitions")
+
+
 def verify_retry(page):
     # Continue from the autosave just after the final choice, then choose again.
     page.locator("#btn-continue").click()
@@ -138,13 +166,14 @@ def verify_autosave(page):
 
 
 def verify_interactions(page):
-    page.evaluate(SPEED_UP)
+    # Use the real reply duration instead of shrinking it to 21 ms.
     page.locator("#game").evaluate("game => game.click()")
     page.wait_for_selector("[data-touch=cain]:visible")
     state = page.evaluate("JSON.stringify(window.__iris.state)")
     page.locator("[data-touch=cain]").click()
     assert page.locator(".touch-reply").text_content()
     assert page.evaluate("JSON.stringify(window.__iris.state)") == state
+    page.evaluate(SPEED_UP)
     for _ in range(2):
         page.locator("#btn-skip").click()
         page.locator("#choices button").first.click()
@@ -186,6 +215,7 @@ def main():
             page.on("requestfailed", lambda req: errors.append((req.url, req.failure)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.wait_for_function("window.__iris?.script.lines.length > 0")
+            verify_scenes(page)
             page.evaluate(SPEED_UP)
             for ending in sorted(ROUTES, key=lambda key: key == "te_noel"):
                 play(page, ending, ROUTES[ending])

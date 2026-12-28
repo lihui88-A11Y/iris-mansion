@@ -211,6 +211,7 @@
   function setBg(id, instant) {
     clearTimeout(bgTimer);
     S.bg = id;
+    SFX.score(["gate", "gallery", "mirror", "tower", "inner", "basement"].includes(id) ? "castle" : null);
     IrisArchive.collect(id);
     const url = BACKGROUNDS[id] ?? id;
     if (instant || IrisReader.reduced) {
@@ -686,6 +687,7 @@
 
   /* ---------------- 结局 ---------------- */
   function showEnding(id, title, desc) {
+    SFX.score(null);
     stopSkip(); auto = false; el.btnAuto.classList.remove("active");
     IrisArchive.remember(id, title);
     el.hud.classList.add("hidden");
@@ -937,6 +939,7 @@
   function backToTitle() {
     resetPlayback();
     SFX.stopAll();
+    SFX.score(null);
     el.hud.classList.add("hidden");
     el.choices.innerHTML = "";
     el.chars.innerHTML = "";
@@ -949,12 +952,12 @@
 
   /* ---------------- 事件 ---------------- */
   game.addEventListener("click", (e) => {
-    if (e.target.closest("button, #panel, #title-screen, #ending-screen, #map, #letter, #archive")) return;
+    if (e.target.closest("button, #panel, #title-screen, #ending-screen, #map, #letter, dialog")) return;
     if (skip) { stopSkip(); return; }
     advance();
   });
   document.addEventListener("keydown", (e) => {
-    if ($("#archive").open) return;
+    if ($("#archive").open || $("#moon").open) return;
     if (e.code === "Escape" && !el.panel.classList.contains("hidden")) { closePanel(); return; }
     if (e.target.closest("button, input, summary, dialog")) return;
     if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); advance(); }
@@ -989,6 +992,7 @@
     SFX.unlock();
     const a = b.dataset.title;
     if (a === "new") askName();
+    else if (a === "moon") IrisMoon.open();
     else if (a === "settings") IrisReader.open(openPanel, closePanel);
     else if (a === "continue") { const d = readSlot("auto"); if (d) restore(d, "auto"); }
     else if (a === "archive") IrisArchive.open();

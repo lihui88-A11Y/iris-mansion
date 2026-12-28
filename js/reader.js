@@ -3,7 +3,7 @@ const IrisReader = (() => {
   "use strict";
   const key = "iris_reader";
   const defaults = {
-    size: 1, speed: 1, delay: 1, volume: 65, muted: false,
+    size: 1, speed: 1, delay: 1, volume: 65, muted: false, score: true,
     reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
   const settings = { ...defaults };
@@ -18,7 +18,7 @@ const IrisReader = (() => {
       for (const [k, options] of Object.entries(presets)) {
         if (Number.isInteger(saved[k]) && options[saved[k]]) settings[k] = saved[k];
       }
-      for (const k of ["muted", "reduced"]) {
+      for (const k of ["muted", "reduced", "score"]) {
         if (typeof saved[k] === "boolean") settings[k] = saved[k];
       }
       if (Number.isInteger(saved.volume) && saved.volume >= 0 && saved.volume <= 100) settings.volume = saved.volume;
@@ -30,6 +30,7 @@ const IrisReader = (() => {
     document.documentElement.classList.toggle("reduced", settings.reduced);
     SFX.setVolume(settings.volume / 100);
     SFX.setMuted(settings.muted);
+    SFX.setScoreEnabled(settings.score);
   }
   apply();
 
@@ -50,6 +51,7 @@ const IrisReader = (() => {
         <output for="reader-volume"></output>
         <button data-switch="muted">静音</button>
       </div>
+      <button data-switch="score">主线与约会配乐<small>回忆长廊的配乐可在长廊内单独开关</small></button>
       <button data-switch="reduced">减弱闪烁与晃动<small>关闭强光、震屏、低理智乱码和动态滤镜</small></button>
       <div class="reader-actions"><button data-reset>恢复默认</button><button data-exit>完成</button></div>
       <p role="status" hidden>浏览器禁止保存设置，仅本次有效。</p>

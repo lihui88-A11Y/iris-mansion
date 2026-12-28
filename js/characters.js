@@ -70,6 +70,15 @@ const BACKGROUNDS = {
   black: "",
 };
 
+// Side-story art is independent of the main archive and its CG unlocks.
+const MOON_ART = {
+  silas: { scene: "assets/moon/glass.webp", still: "assets/moon/silas.webp" },
+  cain: { scene: "assets/moon/roof.webp", still: "assets/moon/cain.webp" },
+  noel: { scene: "assets/moon/river.webp", still: "assets/moon/noel.webp" },
+};
+const MOON_PHOTO = "assets/moon/friends.webp";
+const MOON_TOKENS = "assets/moon/tokens.webp";
+
 /* 游戏变量初始值 */
 const INITIAL_VARS = {
   silas: 0,    // 西拉斯好感
